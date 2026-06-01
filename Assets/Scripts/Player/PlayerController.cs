@@ -135,8 +135,13 @@ public class PlayerController : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += HandleSceneLoaded;
-        
+
         rb = GetComponent<Rigidbody2D>();
+        if (anim == null)
+        {
+            anim = GetComponent<Animator>();
+        }
+        ResolveWeaponObject();
         inventory = GetComponent<InventoryManager>();
         controls = new PlayerControls();
         PlayerControlBindingOverrides.ApplySavedOverrides(controls);
@@ -220,6 +225,8 @@ public class PlayerController : MonoBehaviour
         EnsureGameplayRuntimeInitialized();
         RefreshSceneReferences();
         BindGameDirectorEvents();
+        ResolveWeaponObject();
+        UpdateWeaponVisual();
         controls?.Enable();
     }
 
@@ -241,6 +248,7 @@ public class PlayerController : MonoBehaviour
 
         characterRuntime.Initialize(this, healthComp, statusMgr);
         characterRuntime.ApplyEquippedCharacter();
+        ResolveWeaponObject();
 
         if (fsm == null)
         {
@@ -293,7 +301,10 @@ public class PlayerController : MonoBehaviour
         fsm.AddState("Idle", new State(
             onEnter: (state) =>
             {
-                anim.CrossFade("Idle", 0.2f);  
+                if (anim != null)
+                {
+                    anim.CrossFade("Idle", 0.2f);
+                }
             },
             onLogic: (state) => 
             {
@@ -308,7 +319,10 @@ public class PlayerController : MonoBehaviour
         locomotionFsm.AddState("Run", new State(
             onEnter: (state) =>
             {
-                anim.CrossFade("Running", 0.3f);
+                if (anim != null)
+                {
+                    anim.CrossFade("Running", 0.3f);
+                }
             },
             onLogic: (state) => MoveLogic(1.0f) // Full Speed
         ));
@@ -317,7 +331,10 @@ public class PlayerController : MonoBehaviour
         locomotionFsm.AddState("Walk", new State(
             onEnter: (state) =>
             {
-                anim.CrossFade("Walking", 0.3f);
+                if (anim != null)
+                {
+                    anim.CrossFade("Walking", 0.3f);
+                }
             }
         ));
 
@@ -344,7 +361,10 @@ public class PlayerController : MonoBehaviour
     fsm.AddState("Attack", new State(
         onEnter: (state) => 
         {
-            anim.CrossFade("Attack", 0.1f, -1, 0f);
+            if (anim != null)
+            {
+                anim.CrossFade("Attack", 0.1f, -1, 0f);
+            }
             StartCoroutine(AttackRoutine());
         },
         onLogic: (state) => 
@@ -418,8 +438,8 @@ public class PlayerController : MonoBehaviour
         float currentSpeed = movementSpeed * speedMultiplier;
 
         // FLIP LOGIC
-        if (rawInputMovement.x > 0) transform.localScale = new Vector3(0.42f, 0.42f, 1);
-        else if (rawInputMovement.x < 0) transform.localScale = new Vector3(-0.42f, 0.42f, 1);
+        if (rawInputMovement.x > 0) transform.localScale = new Vector3(0.1f, 0.1f, 1);
+        else if (rawInputMovement.x < 0) transform.localScale = new Vector3(-0.1f, 0.1f, 1);
     
         rb.linearVelocity = finalInput * currentSpeed;
     }
@@ -528,17 +548,19 @@ public class PlayerController : MonoBehaviour
 
         currentWeapon = newWeapon;
 
-        if (weaponObject.childCount > 0)
+        ResolveWeaponObject();
+
+        if (weaponObject != null && weaponObject.childCount > 0)
         {
             foreach (Transform child in weaponObject) Destroy(child.gameObject);
         }
 
-        if (currentWeapon != null && currentWeapon.weaponPrefab != null)
+        if (currentWeapon != null && weaponObject != null && currentWeapon.weaponPrefab != null)
         {
             GameObject spawnedWeapon = Instantiate(currentWeapon.weaponPrefab, weaponObject);
             currentWeaponHitBox = spawnedWeapon.GetComponent<WeaponHitbox>();
             
-            if (currentWeapon.animatorOverride != null)
+            if (currentWeapon.animatorOverride != null && anim != null)
             {
                 anim.runtimeAnimatorController = currentWeapon.animatorOverride;
             }
@@ -547,6 +569,8 @@ public class PlayerController : MonoBehaviour
         {
             currentWeaponHitBox = CreateFallbackWeaponHitbox(currentWeapon);
         }
+
+        UpdateWeaponVisual();
 
         if (currentWeapon != null)
         {
@@ -573,6 +597,53 @@ public class PlayerController : MonoBehaviour
         collider.size = weapon is HeavyMelee ? new Vector2(1.7f, 1.25f) : new Vector2(1.1f, 0.95f);
 
         return hitboxObject.AddComponent<WeaponHitbox>();
+    }
+
+    private void ResolveWeaponObject()
+    {
+        if (weaponObject != null)
+        {
+            return;
+        }
+
+        Transform[] childTransforms = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < childTransforms.Length; i++)
+        {
+            Transform candidate = childTransforms[i];
+            if (candidate.name != "Weapon")
+            {
+                continue;
+            }
+
+            if (candidate.parent != null && candidate.parent.name == "WeaponPivot")
+            {
+                weaponObject = candidate;
+                return;
+            }
+        }
+    }
+
+    private void UpdateWeaponVisual()
+    {
+        ResolveWeaponObject();
+        if (weaponObject == null)
+        {
+            return;
+        }
+
+        SpriteRenderer weaponRenderer = weaponObject.GetComponent<SpriteRenderer>();
+        if (weaponRenderer == null)
+        {
+            return;
+        }
+
+        if (currentWeapon == null || currentWeapon.icon == null)
+        {
+            weaponRenderer.enabled = false;
+            return;
+        }
+
+        weaponRenderer.enabled = false;
     }
 
     // --- Special Ability ---

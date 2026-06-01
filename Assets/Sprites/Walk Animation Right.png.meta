@@ -1,0 +1,1079 @@
+fileFormatVersion: 2
+guid: a2f2eabea56c0da4f838bf141c5dba13
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6726547897262459713
+    second: Walk Animation Right_0
+  - first:
+      213: 7136255077423662381
+    second: Walk Animation Right_1
+  - first:
+      213: 7045520867892693773
+    second: Walk Animation Right_2
+  - first:
+      213: 5462233861026181912
+    second: Walk Animation Right_3
+  - first:
+      213: 6017300645605880531
+    second: Walk Animation Right_4
+  - first:
+      213: 5002427771207689993
+    second: Walk Animation Right_5
+  - first:
+      213: -7806972929947722352
+    second: Walk Animation Right_6
+  - first:
+      213: -3370485800516026016
+    second: Walk Animation Right_7
+  - first:
+      213: 8765902621988483804
+    second: Walk Animation Right_8
+  - first:
+      213: 7278859777731568258
+    second: Walk Animation Right_9
+  - first:
+      213: -5305098200514673176
+    second: Walk Animation Right_10
+  - first:
+      213: -4788695307130713348
+    second: Walk Animation Right_11
+  - first:
+      213: 3510760780113254619
+    second: Walk Animation Right_12
+  - first:
+      213: 2952506857902884256
+    second: Walk Animation Right_13
+  - first:
+      213: 247265684633383118
+    second: Walk Animation Right_14
+  - first:
+      213: 8169514509102719566
+    second: Walk Animation Right_15
+  - first:
+      213: 854332755740724078
+    second: Walk Animation Right_16
+  - first:
+      213: -2149921217020716712
+    second: Walk Animation Right_17
+  - first:
+      213: 8348855845740705549
+    second: Walk Animation Right_18
+  - first:
+      213: -5660474630131828489
+    second: Walk Animation Right_19
+  - first:
+      213: -416038194524656724
+    second: Walk Animation Right_20
+  - first:
+      213: 4209523793812081231
+    second: Walk Animation Right_21
+  - first:
+      213: -9071561836537185771
+    second: Walk Animation Right_22
+  - first:
+      213: 963932413951648228
+    second: Walk Animation Right_23
+  - first:
+      213: -7667884842131836697
+    second: Walk Animation Right_24
+  - first:
+      213: -6747152911193167203
+    second: Walk Animation Right_25
+  - first:
+      213: 8861090165629635706
+    second: Walk Animation Right_26
+  - first:
+      213: 2466391962915552432
+    second: Walk Animation Right_27
+  - first:
+      213: 1079411194401991935
+    second: Walk Animation Right_28
+  - first:
+      213: 2900117221257094565
+    second: Walk Animation Right_29
+  - first:
+      213: -1499839617610688073
+    second: Walk Animation Right_30
+  - first:
+      213: -7963626007530704433
+    second: Walk Animation Right_31
+  - first:
+      213: -1464578317277272787
+    second: Walk Animation Right_32
+  - first:
+      213: -8951499302745784247
+    second: Walk Animation Right_33
+  - first:
+      213: 1217561949116091257
+    second: Walk Animation Right_34
+  - first:
+      213: 7923723006022508510
+    second: Walk Animation Right_35
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Walk Animation Right_0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 3881
+        width: 372
+        height: 750
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14bcafc7caf795d50800000000000000
+      internalID: 6726547897262459713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_1
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 3881
+        width: 372
+        height: 751
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d254a64fe22190360800000000000000
+      internalID: 7136255077423662381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_2
+      rect:
+        serializedVersion: 2
+        x: 765
+        y: 3883
+        width: 336
+        height: 752
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0b885c86e7b6c160800000000000000
+      internalID: 7045520867892693773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_3
+      rect:
+        serializedVersion: 2
+        x: 1197
+        y: 3882
+        width: 227
+        height: 758
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8137396a1c0cdcb40800000000000000
+      internalID: 5462233861026181912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_4
+      rect:
+        serializedVersion: 2
+        x: 1597
+        y: 3883
+        width: 205
+        height: 761
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d231106e0fb18350800000000000000
+      internalID: 6017300645605880531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_5
+      rect:
+        serializedVersion: 2
+        x: 1970
+        y: 3884
+        width: 215
+        height: 760
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 907226dcd813c6540800000000000000
+      internalID: 5002427771207689993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_6
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 3110
+        width: 300
+        height: 756
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09d106bbb7f08a390800000000000000
+      internalID: -7806972929947722352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_7
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 3111
+        width: 330
+        height: 754
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0618eb3a501a931d0800000000000000
+      internalID: -3370485800516026016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_8
+      rect:
+        serializedVersion: 2
+        x: 769
+        y: 3110
+        width: 346
+        height: 753
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd2f94fadfdb6a970800000000000000
+      internalID: 8765902621988483804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_9
+      rect:
+        serializedVersion: 2
+        x: 1136
+        y: 3109
+        width: 371
+        height: 749
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 282a19d1764b30560800000000000000
+      internalID: 7278859777731568258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_10
+      rect:
+        serializedVersion: 2
+        x: 1514
+        y: 3109
+        width: 370
+        height: 749
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e542c35b418066b0800000000000000
+      internalID: -5305098200514673176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_11
+      rect:
+        serializedVersion: 2
+        x: 1909
+        y: 3105
+        width: 330
+        height: 755
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfac4e06df22b8db0800000000000000
+      internalID: -4788695307130713348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_12
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 2328
+        width: 271
+        height: 762
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd81606245ab8b030800000000000000
+      internalID: 3510760780113254619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_13
+      rect:
+        serializedVersion: 2
+        x: 476
+        y: 2325
+        width: 192
+        height: 771
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a5c43e185969f820800000000000000
+      internalID: 2952506857902884256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_14
+      rect:
+        serializedVersion: 2
+        x: 847
+        y: 2327
+        width: 206
+        height: 769
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec077b184d67e6300800000000000000
+      internalID: 247265684633383118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_15
+      rect:
+        serializedVersion: 2
+        x: 1209
+        y: 2327
+        width: 227
+        height: 767
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e42a77e7922ff5170800000000000000
+      internalID: 8169514509102719566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_16
+      rect:
+        serializedVersion: 2
+        x: 1565
+        y: 2327
+        width: 250
+        height: 765
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6b08e96d133bdb00800000000000000
+      internalID: 854332755740724078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_17
+      rect:
+        serializedVersion: 2
+        x: 1911
+        y: 2329
+        width: 300
+        height: 761
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 859976c3b02f922e0800000000000000
+      internalID: -2149921217020716712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_18
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1559
+        width: 372
+        height: 750
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d07715658281dd370800000000000000
+      internalID: 8348855845740705549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_19
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 1559
+        width: 372
+        height: 751
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f8b1ea7054f171b0800000000000000
+      internalID: -5660474630131828489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_20
+      rect:
+        serializedVersion: 2
+        x: 766
+        y: 1562
+        width: 332
+        height: 752
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cabec52677fe93af0800000000000000
+      internalID: -416038194524656724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_21
+      rect:
+        serializedVersion: 2
+        x: 1168
+        y: 1561
+        width: 267
+        height: 756
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4a49b3669b3b6a30800000000000000
+      internalID: 4209523793812081231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_22
+      rect:
+        serializedVersion: 2
+        x: 1598
+        y: 1561
+        width: 204
+        height: 762
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51af537a2965b1280800000000000000
+      internalID: -9071561836537185771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_23
+      rect:
+        serializedVersion: 2
+        x: 1968
+        y: 1563
+        width: 219
+        height: 760
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e1a2116c63906d00800000000000000
+      internalID: 963932413951648228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_24
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 789
+        width: 250
+        height: 757
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e0312ebc53369590800000000000000
+      internalID: -7667884842131836697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_25
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 789
+        width: 299
+        height: 756
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9aa61bdc2c4d52a0800000000000000
+      internalID: -6747152911193167203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_26
+      rect:
+        serializedVersion: 2
+        x: 772
+        y: 789
+        width: 343
+        height: 753
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7ccf0dbe8ae8fa70800000000000000
+      internalID: 8861090165629635706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_27
+      rect:
+        serializedVersion: 2
+        x: 1138
+        y: 787
+        width: 369
+        height: 749
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bcb57a3c626a3220800000000000000
+      internalID: 2466391962915552432
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_28
+      rect:
+        serializedVersion: 2
+        x: 1514
+        y: 787
+        width: 371
+        height: 749
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffc29e823c6dafe00800000000000000
+      internalID: 1079411194401991935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_29
+      rect:
+        serializedVersion: 2
+        x: 1892
+        y: 787
+        width: 371
+        height: 749
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a5a50c4f394f3820800000000000000
+      internalID: 2900117221257094565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_30
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 5
+        width: 273
+        height: 762
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b9d14470df7f2be0800000000000000
+      internalID: -1499839617610688073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_31
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 4
+        width: 223
+        height: 767
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc1f119d6548b7190800000000000000
+      internalID: -7963626007530704433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_32
+      rect:
+        serializedVersion: 2
+        x: 848
+        y: 5
+        width: 206
+        height: 769
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d25e2f4b7c5ccabe0800000000000000
+      internalID: -1464578317277272787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_33
+      rect:
+        serializedVersion: 2
+        x: 1208
+        y: 5
+        width: 229
+        height: 768
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9404eacafc2e5c380800000000000000
+      internalID: -8951499302745784247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_34
+      rect:
+        serializedVersion: 2
+        x: 1566
+        y: 5
+        width: 249
+        height: 766
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97bc81d4426a5e010800000000000000
+      internalID: 1217561949116091257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Walk Animation Right_35
+      rect:
+        serializedVersion: 2
+        x: 1911
+        y: 7
+        width: 293
+        height: 760
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edfdf80a718b6fd60800000000000000
+      internalID: 7923723006022508510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Walk Animation Right_0: 6726547897262459713
+      Walk Animation Right_1: 7136255077423662381
+      Walk Animation Right_10: -5305098200514673176
+      Walk Animation Right_11: -4788695307130713348
+      Walk Animation Right_12: 3510760780113254619
+      Walk Animation Right_13: 2952506857902884256
+      Walk Animation Right_14: 247265684633383118
+      Walk Animation Right_15: 8169514509102719566
+      Walk Animation Right_16: 854332755740724078
+      Walk Animation Right_17: -2149921217020716712
+      Walk Animation Right_18: 8348855845740705549
+      Walk Animation Right_19: -5660474630131828489
+      Walk Animation Right_2: 7045520867892693773
+      Walk Animation Right_20: -416038194524656724
+      Walk Animation Right_21: 4209523793812081231
+      Walk Animation Right_22: -9071561836537185771
+      Walk Animation Right_23: 963932413951648228
+      Walk Animation Right_24: -7667884842131836697
+      Walk Animation Right_25: -6747152911193167203
+      Walk Animation Right_26: 8861090165629635706
+      Walk Animation Right_27: 2466391962915552432
+      Walk Animation Right_28: 1079411194401991935
+      Walk Animation Right_29: 2900117221257094565
+      Walk Animation Right_3: 5462233861026181912
+      Walk Animation Right_30: -1499839617610688073
+      Walk Animation Right_31: -7963626007530704433
+      Walk Animation Right_32: -1464578317277272787
+      Walk Animation Right_33: -8951499302745784247
+      Walk Animation Right_34: 1217561949116091257
+      Walk Animation Right_35: 7923723006022508510
+      Walk Animation Right_4: 6017300645605880531
+      Walk Animation Right_5: 5002427771207689993
+      Walk Animation Right_6: -7806972929947722352
+      Walk Animation Right_7: -3370485800516026016
+      Walk Animation Right_8: 8765902621988483804
+      Walk Animation Right_9: 7278859777731568258
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

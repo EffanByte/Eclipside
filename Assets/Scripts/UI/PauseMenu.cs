@@ -363,32 +363,14 @@ public class PauseMenu : MonoBehaviour
         controlsTitleRect.anchorMax = new Vector2(1f, 1f);
         controlsTitleRect.pivot = new Vector2(0f, 1f);
         controlsTitleRect.sizeDelta = new Vector2(-44f, 36f);
-        controlsTitleRect.anchoredPosition = new Vector2(22f, -20f);
-
-        controlsSubtitleText = CreateTmpText("ControlsSubtitle", controlsPanel.transform, string.Empty, 16f, FontStyles.Normal, TextAlignmentOptions.TopLeft, new Color(0.82f, 0.74f, 0.58f, 1f));
-        RectTransform controlsSubtitleRect = controlsSubtitleText.rectTransform;
-        controlsSubtitleRect.anchorMin = new Vector2(0f, 1f);
-        controlsSubtitleRect.anchorMax = new Vector2(1f, 1f);
-        controlsSubtitleRect.pivot = new Vector2(0f, 1f);
-        controlsSubtitleRect.sizeDelta = new Vector2(-44f, 46f);
-        controlsSubtitleRect.anchoredPosition = new Vector2(22f, -60f);
-
-        GameObject controlsDivider = CreateUiObject("ControlsDivider", controlsPanel.transform);
-        Image controlsDividerImage = controlsDivider.AddComponent<Image>();
-        controlsDividerImage.color = new Color(0.93f, 0.76f, 0.28f, 0.96f);
-        RectTransform controlsDividerRect = controlsDivider.GetComponent<RectTransform>();
-        controlsDividerRect.anchorMin = new Vector2(0f, 1f);
-        controlsDividerRect.anchorMax = new Vector2(1f, 1f);
-        controlsDividerRect.pivot = new Vector2(0.5f, 1f);
-        controlsDividerRect.sizeDelta = new Vector2(-44f, 2f);
-        controlsDividerRect.anchoredPosition = new Vector2(0f, -112f);
+        controlsTitleRect.anchoredPosition = new Vector2(22f, -2f);
 
         GameObject controlsContent = CreateUiObject("ControlsContent", controlsPanel.transform);
         RectTransform controlsContentRect = controlsContent.GetComponent<RectTransform>();
         controlsContentRect.anchorMin = new Vector2(0f, 0f);
         controlsContentRect.anchorMax = new Vector2(1f, 1f);
-        controlsContentRect.offsetMin = new Vector2(20f, 20f);
-        controlsContentRect.offsetMax = new Vector2(-20f, -126f);
+        controlsContentRect.offsetMin = new Vector2(20f, 70f);
+        controlsContentRect.offsetMax = new Vector2(-20f, -74f);
 
         VerticalLayoutGroup controlsLayout = controlsContent.AddComponent<VerticalLayoutGroup>();
         controlsLayout.spacing = 6f;

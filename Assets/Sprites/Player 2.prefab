@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 2168002032433876286}
   - component: {fileID: 2081885108049845406}
   - component: {fileID: 1446892875178551526}
+  - component: {fileID: 7734218956401182201}
   m_Layer: 6
   m_Name: Player 2
   m_TagString: Player
@@ -91,7 +92,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 6726547897262459713, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -99,7 +100,7 @@ SpriteRenderer:
   m_Size: {x: 0.78, y: 1.74}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
 --- !u!50 &4751832090841095789
 Rigidbody2D:
@@ -317,7 +318,7 @@ MonoBehaviour:
   currentWeapon: {fileID: 11400000, guid: 8193e9a5de0912e43949c3dcf9ac38a4, type: 2}
   weaponObject: {fileID: 0}
   specialChargeMax: 100
-  anim: {fileID: 1322083490890532950}
+  anim: {fileID: 2168002032433876286}
 --- !u!114 &6647395041933308048
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -432,6 +433,62 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StatusManager
   showDebugLogs: 1
+--- !u!114 &7734218956401182201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 796563904111008511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c557d791fca4a1f9a3dce9d5434412b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spriteRenderer: {fileID: 8003735852097338597}
+  body: {fileID: 4751832090841095789}
+  legacyRigRoot: {fileID: 3192242216605633542}
+  hideLegacyRigRenderers: 1
+  idleSprite: {fileID: 6726547897262459713, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  movementSprites:
+  - {fileID: 6726547897262459713, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 7136255077423662381, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 7045520867892693773, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 5462233861026181912, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 6017300645605880531, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 5002427771207689993, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -7806972929947722352, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -3370485800516026016, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 8765902621988483804, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 7278859777731568258, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -5305098200514673176, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -4788695307130713348, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 3510760780113254619, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 2952506857902884256, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 247265684633383118, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 8169514509102719566, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 854332755740724078, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -2149921217020716712, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 8348855845740705549, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -5660474630131828489, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -416038194524656724, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 4209523793812081231, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -9071561836537185771, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 963932413951648228, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -7667884842131836697, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -6747152911193167203, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 8861090165629635706, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 2466391962915552432, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 1079411194401991935, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 2900117221257094565, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -1499839617610688073, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -7963626007530704433, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -1464578317277272787, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: -8951499302745784247, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 1217561949116091257, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  - {fileID: 7923723006022508510, guid: a2f2eabea56c0da4f838bf141c5dba13, type: 3}
+  framesPerSecond: 12
+  movementThreshold: 0.05
 --- !u!1001 &8824966938660399609
 PrefabInstance:
   m_ObjectHideFlags: 0

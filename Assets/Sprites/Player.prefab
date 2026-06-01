@@ -316,7 +316,7 @@ MonoBehaviour:
   currentWeapon: {fileID: 11400000, guid: 8193e9a5de0912e43949c3dcf9ac38a4, type: 2}
   weaponObject: {fileID: 0}
   specialChargeMax: 100
-  anim: {fileID: 0}
+  anim: {fileID: 3764783999251426715}
 --- !u!114 &4424483499912539169
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -360,7 +360,7 @@ Animator:
   m_GameObject: {fileID: 8634934599293097748}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 16d00402a210f15498a0417c52dd13fc, type: 2}
+  m_Controller: {fileID: 9100000, guid: 7fda5ad8401dbad49b9bbeca63e5a57a, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
