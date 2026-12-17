@@ -10,6 +10,22 @@ public class LevelUpUI : MonoBehaviour
 {
     private const string PixelMenuFontAssetPath = "Assets/Fonts/PixelifySans.asset";
     private const string MainMenuSpriteSheetAssetPath = "Assets/UI/main menu sprite sheet.png";
+    private static readonly Color InfusedAccent = new Color32(213, 49, 75, 255);
+
+    private readonly struct UpgradeOption
+    {
+        public UpgradeOption(StatType stat, float multiplier = 1f, int residue = 0)
+        {
+            Stat = stat;
+            Multiplier = multiplier;
+            Residue = residue;
+        }
+
+        public StatType Stat { get; }
+        public float Multiplier { get; }
+        public int Residue { get; }
+        public bool IsInfused => Residue > 0;
+    }
 
     [Header("Optional Art Overrides")]
     [SerializeField] private Sprite[] mainMenuSpriteSheetSprites;
@@ -25,7 +41,9 @@ public class LevelUpUI : MonoBehaviour
         StatType.AttackSpeed,
     };
 
-    private readonly List<StatType> activeOptions = new List<StatType>();
+    private readonly List<UpgradeOption> activeOptions = new List<UpgradeOption>();
+    private int pendingLevelUps;
+    private int offerVersion;
 
     private GameObject panel;
     private GameObject cardRoot;
@@ -76,19 +94,41 @@ public class LevelUpUI : MonoBehaviour
 
     private void ShowLevelUpOptions()
     {
-        Time.timeScale = 0f;
-        activeOptions.Clear();
-        activeOptions.AddRange(GetRandomOptions(3));
+        pendingLevelUps++;
+        if (pendingLevelUps > 1) return;
 
+        Time.timeScale = 0f;
+        PresentNextLevelUp();
+    }
+
+    private void PresentNextLevelUp()
+    {
+        offerVersion++;
+        RollUpgradeOptions();
         RebuildUpgradeButtons();
         RefreshLocalizedTexts();
         SetPanelVisible(true);
         UINavigationUtility.FocusFirstSelectable(buttonsContainer);
     }
 
-    private void SelectUpgrade(StatType stat)
+    private void SelectUpgrade(UpgradeOption option, int version)
     {
-        PlayerController.Instance.ApplyPermanentUpgrade(stat);
+        if (version != offerVersion || pendingLevelUps == 0) return;
+
+        offerVersion++;
+        PlayerController.Instance.ApplyPermanentUpgrade(option.Stat, option.Multiplier);
+        if (option.IsInfused)
+        {
+            ChaosResidueManager.Instance.TakeInfusedUpgrade(option.Stat, option.Residue);
+        }
+
+        pendingLevelUps--;
+        if (pendingLevelUps > 0)
+        {
+            PresentNextLevelUp();
+            return;
+        }
+
         SetPanelVisible(false);
         Time.timeScale = 1f;
     }
@@ -236,7 +276,10 @@ public class LevelUpUI : MonoBehaviour
 
         for (int i = buttonsContainer.childCount - 1; i >= 0; i--)
         {
-            Destroy(buttonsContainer.GetChild(i).gameObject);
+            Transform oldButton = buttonsContainer.GetChild(i);
+            oldButton.gameObject.SetActive(false);
+            oldButton.SetParent(transform, false);
+            Destroy(oldButton.gameObject);
         }
 
         for (int i = 0; i < activeOptions.Count; i++)
@@ -245,9 +288,9 @@ public class LevelUpUI : MonoBehaviour
         }
     }
 
-    private void CreateUpgradeButton(StatType stat)
+    private void CreateUpgradeButton(UpgradeOption option)
     {
-        GameObject buttonObject = CreateUiObject(stat + "Button", buttonsContainer);
+        GameObject buttonObject = CreateUiObject(option.Stat + "Button", buttonsContainer);
         LayoutElement layout = buttonObject.AddComponent<LayoutElement>();
         layout.preferredWidth = 0f;
         layout.preferredHeight = 260f;
@@ -258,29 +301,27 @@ public class LevelUpUI : MonoBehaviour
         {
             image.sprite = frameSprite;
             image.type = Image.Type.Simple;
-            image.color = new Color(0.19f, 0.12f, 0.08f, 0.98f);
         }
-        else
-        {
-            image.color = new Color(0.19f, 0.12f, 0.08f, 0.98f);
-        }
+        image.color = option.IsInfused ? new Color32(74, 22, 34, 255) : new Color(0.19f, 0.12f, 0.08f, 0.98f);
 
         Button button = buttonObject.AddComponent<Button>();
         ColorBlock colors = button.colors;
         colors.normalColor = image.color;
-        colors.highlightedColor = new Color(0.93f, 0.76f, 0.28f, 1f);
-        colors.pressedColor = new Color(0.74f, 0.56f, 0.18f, 1f);
+        colors.highlightedColor = option.IsInfused ? new Color32(255, 169, 184, 255) : new Color(0.93f, 0.76f, 0.28f, 1f);
+        colors.pressedColor = option.IsInfused ? InfusedAccent : new Color(0.74f, 0.56f, 0.18f, 1f);
         colors.selectedColor = colors.highlightedColor;
         colors.disabledColor = new Color(0.22f, 0.20f, 0.20f, 0.94f);
         button.colors = colors;
-        button.onClick.AddListener(() => SelectUpgrade(stat));
+        int version = offerVersion;
+        button.onClick.AddListener(() => SelectUpgrade(option, version));
 
         buttonObject.AddComponent<SelectableFocusOutline>();
         AddShadow(buttonObject, new Color(0f, 0f, 0f, 0.38f), new Vector2(0f, -4f));
 
         GameObject accent = CreateUiObject("AccentBand", buttonObject.transform);
         Image accentImage = accent.AddComponent<Image>();
-        accentImage.color = GetUpgradeAccentColor(stat);
+        accentImage.color = option.IsInfused ? InfusedAccent : GetUpgradeAccentColor(option.Stat);
+        accentImage.raycastTarget = false;
         RectTransform accentRect = accent.GetComponent<RectTransform>();
         accentRect.anchorMin = new Vector2(0f, 1f);
         accentRect.anchorMax = new Vector2(1f, 1f);
@@ -296,7 +337,6 @@ public class LevelUpUI : MonoBehaviour
         nameRect.pivot = new Vector2(0.5f, 1f);
         nameRect.offsetMin = new Vector2(24f, -88f);
         nameRect.offsetMax = new Vector2(-24f, -34f);
-        nameText.text = GetUpgradeName(stat);
 
         TextMeshProUGUI descText = CreateText("Description", buttonObject.transform, 17f, FontStyles.Bold, TextAlignmentOptions.Top, new Color(0.84f, 0.78f, 0.66f, 0.96f));
         descText.enableWordWrapping = true;
@@ -304,9 +344,23 @@ public class LevelUpUI : MonoBehaviour
         RectTransform descRect = descText.rectTransform;
         descRect.anchorMin = new Vector2(0f, 0f);
         descRect.anchorMax = new Vector2(1f, 1f);
-        descRect.offsetMin = new Vector2(24f, 34f);
+        descRect.offsetMin = new Vector2(24f, option.IsInfused ? 62f : 34f);
         descRect.offsetMax = new Vector2(-24f, -104f);
-        descText.text = GetUpgradeDescription(stat);
+
+        if (option.IsInfused)
+        {
+            TextMeshProUGUI infusedText = CreateText("Infused", buttonObject.transform, 17f, FontStyles.Bold,
+                TextAlignmentOptions.Center, new Color32(255, 180, 191, 255));
+            infusedText.textWrappingMode = TextWrappingModes.NoWrap;
+            infusedText.enableAutoSizing = true;
+            infusedText.fontSizeMin = 12f;
+            infusedText.fontSizeMax = 17f;
+            RectTransform infusedRect = infusedText.rectTransform;
+            infusedRect.anchorMin = Vector2.zero;
+            infusedRect.anchorMax = Vector2.right;
+            infusedRect.offsetMin = new Vector2(14f, 20f);
+            infusedRect.offsetMax = new Vector2(-14f, 52f);
+        }
     }
 
     private void RefreshLocalizedTexts()
@@ -334,39 +388,56 @@ public class LevelUpUI : MonoBehaviour
         for (int i = 0; i < activeOptions.Count && i < buttonsContainer.childCount; i++)
         {
             Transform button = buttonsContainer.GetChild(i);
+            UpgradeOption option = activeOptions[i];
             TextMeshProUGUI nameText = button.Find("Name")?.GetComponent<TextMeshProUGUI>();
             TextMeshProUGUI descText = button.Find("Description")?.GetComponent<TextMeshProUGUI>();
 
             if (nameText != null)
             {
-                nameText.text = GetUpgradeName(activeOptions[i]);
+                nameText.text = GetUpgradeName(option.Stat);
             }
 
             if (descText != null)
             {
-                descText.text = GetUpgradeDescription(activeOptions[i]);
+                descText.text = GetUpgradeDescription(option);
+            }
+
+            if (option.IsInfused)
+            {
+                button.Find("Infused").GetComponent<TextMeshProUGUI>().text =
+                    L("levelup.chaos.label", "Chaos-Infused · +{0} CR", option.Residue);
             }
         }
     }
 
-    private List<StatType> GetRandomOptions(int count)
+    private void RollUpgradeOptions()
     {
+        activeOptions.Clear();
         List<StatType> pool = new List<StatType>(possibleUpgrades);
-        List<StatType> selected = new List<StatType>();
-
-        for (int i = 0; i < count; i++)
+        if (RunSceneTransitionState.HasActiveRun)
         {
-            if (pool.Count == 0)
+            ChaosResidueManager chaos = ChaosResidueManager.Instance;
+            if (chaos.TryRollInfusion(pool, out StatType infusedStat, out int residue))
             {
-                break;
+                activeOptions.Add(new UpgradeOption(infusedStat, chaos.Config.overchargeMultiplier, residue));
+                pool.Remove(infusedStat);
             }
+        }
 
+        while (activeOptions.Count < 3 && pool.Count > 0)
+        {
             int index = Random.Range(0, pool.Count);
-            selected.Add(pool[index]);
+            activeOptions.Add(new UpgradeOption(pool[index]));
             pool.RemoveAt(index);
         }
 
-        return selected;
+        if (activeOptions.Count > 0 && activeOptions[0].IsInfused)
+        {
+            int slot = Random.Range(0, activeOptions.Count);
+            UpgradeOption infused = activeOptions[0];
+            activeOptions[0] = activeOptions[slot];
+            activeOptions[slot] = infused;
+        }
     }
 
     private string GetUpgradeName(StatType stat)
@@ -383,17 +454,27 @@ public class LevelUpUI : MonoBehaviour
         };
     }
 
-    private string GetUpgradeDescription(StatType stat)
+    private string GetUpgradeDescription(UpgradeOption option)
     {
-        return stat switch
+        float amount = PlayerController.GetPermanentUpgradeAmount(option.Stat) * option.Multiplier;
+        if (option.Stat == StatType.MaxHealth)
+        {
+            return L("levelup.health_gain", "+{0} max HP and a matching heal.", amount.ToString("0.##"));
+        }
+
+        if (option.IsInfused)
+        {
+            return L("levelup.chaos.stat_gain", "+{0}% to this stat.", (amount * 100f).ToString("0.##"));
+        }
+
+        return option.Stat switch
         {
             StatType.BaseDamage => L("levelup.base_damage.desc", "+10% to your melee weapon damage."),
             StatType.MagicDamage => L("levelup.magic_damage.desc", "+10% to your magic weapon damage."),
             StatType.HeavyDamage => L("levelup.heavy_damage.desc", "+10% to your heavy weapon damage."),
-            StatType.MaxHealth => L("levelup.max_health.desc", "+1 maximum heart and a matching heal."),
             StatType.Speed => L("levelup.speed.desc", "+5% movement speed for the rest of the run."),
             StatType.AttackSpeed => L("levelup.attack_speed.desc", "+5% attack speed for all weapons."),
-            _ => stat.ToString()
+            _ => option.Stat.ToString()
         };
     }
 

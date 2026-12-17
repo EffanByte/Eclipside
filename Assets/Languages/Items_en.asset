@@ -114,6 +114,48 @@ MonoBehaviour:
     m_Localized: XP
     m_Metadata:
       m_Items: []
+  - m_Id: 82260945510420480
+    m_Localized: Bone Charm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860992
+    m_Localized: +10% melee damage, -5% movement speed per stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860993
+    m_Localized: Dagger of Madness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860994
+    m_Localized: +20 percentage points of critical chance, -10% magic damage per
+      stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860995
+    m_Localized: Glass Edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860996
+    m_Localized: Triple critical damage and -25% all damage per stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249600
+    m_Localized: Stone Carver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249601
+    m_Localized: +35% melee damage, -15% attack speed per stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249602
+    m_Localized: Void Rune
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249603
+    m_Localized: +30% magic damage, -30 percentage points of critical chance per
+      stack.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

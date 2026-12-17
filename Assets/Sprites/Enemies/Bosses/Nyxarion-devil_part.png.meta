@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 721ee06e440e78b45919b517cf33f89c
+guid: af2ed39eb4586dd49b65581fb9ad381c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8971164549651963943
-    second: obsidian_boss_0
+      213: 2797166879499104023
+    second: Nyxarion-devil_part_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: obsidian_boss_0
+      name: Nyxarion-devil_part_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 298
-        height: 273
+        width: 1205
+        height: 1305
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 9dfda649f55008380800000000000000
-      internalID: -8971164549651963943
+      spriteID: 71f2806f47881d620800000000000000
+      internalID: 2797166879499104023
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      obsidian_boss_0: -8971164549651963943
+      Nyxarion-devil_part_0: 2797166879499104023
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

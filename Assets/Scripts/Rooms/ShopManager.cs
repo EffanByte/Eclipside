@@ -64,16 +64,16 @@ private void RollNewItems()
 
         currentStock[0] = keyItem;
         currentStock[1] = xpItem;
-        currentStock[2] = GetRandomConsumable(ItemRarity.Common);
-        currentStock[3] = GetRandomConsumable(ItemRarity.Rare);
-        currentStock[4] = GetRandomConsumable(ItemRarity.Epic);
+        currentStock[2] = GetRandomStockItem(ItemRarity.Common);
+        currentStock[3] = GetRandomStockItem(ItemRarity.Rare);
+        currentStock[4] = GetRandomStockItem(ItemRarity.Epic);
 
         for (int i = 0; i < shopSlots; i++) isSoldOut[i] = false;
 
         OnShopUpdated?.Invoke();
     }
 
-    private ItemData GetRandomConsumable(ItemRarity targetRarity)
+    private ItemData GetRandomStockItem(ItemRarity targetRarity)
     {
         // Filter the list for matching rarity
         // Note: Ideally, cache these lists in Start() so you don't loop every time
@@ -81,9 +81,18 @@ private void RollNewItems()
 
         foreach (var item in allConsumables)
         {
-            if (item.rarity == targetRarity)
+            if (item != null && item.rarity == targetRarity)
             {
                 candidates.Add(item);
+            }
+        }
+
+        GameDatabase database = GameDatabase.Instance;
+        if (database != null)
+        {
+            foreach (PermanentItem item in database.allPermanentItems)
+            {
+                if (item != null && item.rarity == targetRarity) candidates.Add(item);
             }
         }
 
@@ -141,10 +150,9 @@ private void RollNewItems()
         if (item == xpItem) return PRICE_XP;
 
         // Standard Rarity Pricing
-        // Assuming ConsumableItem has a 'rarity' field (from previous steps)
-        if (item is ConsumableItem consumable)
+        if (item is ConsumableItem or PermanentItem)
         {
-            switch (consumable.rarity)
+            switch (item.rarity)
             {
                 case ItemRarity.Common: return PRICE_COMMON;
                 case ItemRarity.Rare: return PRICE_RARE;
@@ -158,15 +166,16 @@ private void RollNewItems()
 
     public bool TryBuyItem(int slotIndex)
     {
-        if (slotIndex < 0 || slotIndex >= shopSlots) return false;
+        PlayerController player = PlayerController.Instance;
+        if (player == null || currentStock == null || slotIndex < 0 || slotIndex >= currentStock.Length) return false;
         if (isSoldOut[slotIndex]) return false;
 
         ItemData item = currentStock[slotIndex];
         if (item == null) return false;
 
         int price = GetItemPrice(item);
-
-        if (PlayerController.Instance.DeductCurrency(CurrencyType.Rupee, price))
+        isSoldOut[slotIndex] = true;
+        if (player.DeductCurrency(CurrencyType.Rupee, price))
         {
             bool granted = false;
 
@@ -175,32 +184,37 @@ private void RollNewItems()
             if (item is CurrencyItem currencyItem) 
             {
                 Debug.Log("Bought key");
-                PlayerController.Instance.AddCurrency(currencyItem.currencyType, currencyItem.amount);
+                player.AddCurrency(currencyItem.currencyType, currencyItem.amount);
                 granted = true;
+            }
+            else if (item is PermanentItem permanentItem)
+            {
+                granted = player.TryAcquirePermanentItem(permanentItem);
             }
             else
             {
                 // Try add to inventory
-                InventoryManager inventoryManager = PlayerController.Instance.GetComponent<InventoryManager>();
+                InventoryManager inventoryManager = player.GetComponent<InventoryManager>();
                 granted = inventoryManager != null && inventoryManager.AddItem(item);
             }
 
             if (!granted)
             {
-                PlayerController.Instance.AddCurrency(CurrencyType.Rupee, price);
-                OnTransactionFailed?.Invoke("Inventory full!");
+                player.AddCurrency(CurrencyType.Rupee, price, applyLuck: false);
+                isSoldOut[slotIndex] = false;
+                OnTransactionFailed?.Invoke(item.IsPermanent ? "This item requires an active run." : "Inventory full!");
                 return false;
             }
 
             // 3. Finalize Transaction
-            isSoldOut[slotIndex] = true;
             OnShopUpdated?.Invoke();
-            StatisticsManager.Instance.IncrementStat("GOLD_SPENT", price);
+            StatisticsManager.Instance?.IncrementStat("GOLD_SPENT", price);
             Debug.Log($"Bought {item.itemName} for {price}");
             return true;
         }
         else
         {
+            isSoldOut[slotIndex] = false;
             OnTransactionFailed?.Invoke("Not enough Rupees!");
             return false;
         }

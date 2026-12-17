@@ -170,6 +170,7 @@ public class MainMenu : MonoBehaviour
     private TMP_FontAsset fallbackTmpFont;
     private Font fallbackFont;
     private string pendingCharacterSelectionId;
+    private bool loadingRun;
     private int selectedGachaBannerIndex;
     private bool authSignUpMode;
     private bool achievementPanelStyled;
@@ -942,7 +943,8 @@ public class MainMenu : MonoBehaviour
 
     public void OnStartRunFromCharacterSelectPressed()
     {
-        Time.timeScale = 1f;
+        if (loadingRun) return;
+
         EnsurePendingLandingCharacterSelection();
         if (string.IsNullOrWhiteSpace(pendingCharacterSelectionId))
         {
@@ -950,12 +952,21 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
+        RunModeSelectionUI.Show(StartSelectedRun);
+    }
+
+    private void StartSelectedRun(RunMode mode)
+    {
+        if (loadingRun) return;
+        loadingRun = true;
+        Time.timeScale = 1f;
+
         SaveFile_Profile profile = SaveManager.Profile;
         EnsureDefaultCharacterUnlocked(profile);
         profile.characters.equipped_character_id = pendingCharacterSelectionId;
         SaveManager.SaveProfile();
 
-        RunSceneTransitionState.BeginNewRun();
+        RunSceneTransitionState.BeginNewRun(mode);
         SceneManager.LoadScene(gameplaySceneName);
     }
 

@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System;
 
-public enum StatusType { None, Burn, Poison, Freeze, Confusion, Fragile }
+public enum StatusType { None, Burn, Poison, Freeze, Confusion, Fragile, Root, Vulnerable }
 
 public class StatusManager : MonoBehaviour
 {
@@ -24,10 +24,13 @@ public class StatusManager : MonoBehaviour
     private Dictionary<StatusType, Coroutine> statusCoroutines = new Dictionary<StatusType, Coroutine>();
     
     // --- Modifiers ---
-    public float DamageTakenMultiplier { get; private set; } = 1f;
+    private float baseDamageTakenMultiplier = 1f;
+    public float DamageTakenMultiplier => baseDamageTakenMultiplier +
+        (HasStatus(StatusType.Vulnerable) ? .25f : HasStatus(StatusType.Fragile) ? .20f : 0f);
     public bool IsFrozen { get; private set; } = false;
     public bool IsConfused { get; private set; } = false;
     private bool freezeConfusionThawBonus = false;
+    private float rootImmuneUntil;
     
     private Dictionary<SynergyPair, Action> synergyLibrary;
     public event Action<StatusType> OnStatusApplied;
@@ -56,13 +59,24 @@ public class StatusManager : MonoBehaviour
     // PUBLIC API
     // ---------------------------------------------------------
 
-    public void TryAddStatus(StatusType incoming, float durationOverride = -1f)
+    public void TryAddStatus(StatusType incoming, float durationOverride = -1f, float damagePerSecond = -1f)
     {
         if (incoming == StatusType.None) return;
 
+        if (incoming == StatusType.Root)
+        {
+            if (statusEndTimes.ContainsKey(StatusType.Root) || Time.time < rootImmuneUntil) return;
+
+            statusStartTimes[StatusType.Root] = Time.time;
+            statusEndTimes[StatusType.Root] = Time.time +
+                (durationOverride > 0f ? durationOverride : GetBaseDuration(StatusType.Root));
+            OnStatusApplied?.Invoke(StatusType.Root);
+            return;
+        }
+
         if (CheckAndTriggerSynergy(incoming)) return;
 
-        ApplyBaseStatus(incoming, durationOverride);
+        ApplyBaseStatus(incoming, durationOverride, damagePerSecond);
     }
 
     public bool HasStatus(StatusType type)
@@ -100,9 +114,9 @@ public class StatusManager : MonoBehaviour
                 statusCoroutines.Remove(type);
             }
 
-            if (type == StatusType.Fragile) DamageTakenMultiplier = 1f;
             if (type == StatusType.Freeze) IsFrozen = false;
             if (type == StatusType.Confusion) IsConfused = false;
+            if (type == StatusType.Root) rootImmuneUntil = Time.time + 6f;
             OnStatusRemoved?.Invoke(type);
         }
     }
@@ -166,17 +180,18 @@ public class StatusManager : MonoBehaviour
     // STATUS APPLICATIONS
     // ---------------------------------------------------------
 
-    private void ApplyBaseStatus(StatusType type, float durationOverride = -1f)
+    private void ApplyBaseStatus(StatusType type, float durationOverride, float damagePerSecond)
     {
         float finalDuration = durationOverride > 0f ? durationOverride : GetBaseDuration(type);
 
         switch (type)
         {
             case StatusType.Burn: StartDot(StatusType.Burn, 2f, finalDuration); break; 
-            case StatusType.Poison: StartDot(StatusType.Poison, 1f, finalDuration); break; 
+            case StatusType.Poison: StartDot(StatusType.Poison, damagePerSecond >= 0f ? damagePerSecond : 1f, finalDuration); break;
             case StatusType.Freeze: ApplyFreeze(finalDuration); break;
             case StatusType.Confusion: ApplyConfusion(finalDuration); break;
             case StatusType.Fragile: ApplyFragile(finalDuration); break;
+            case StatusType.Vulnerable: ApplyTimedStatus(StatusType.Vulnerable, finalDuration); break;
         }
     }
 
@@ -189,6 +204,8 @@ public class StatusManager : MonoBehaviour
             StatusType.Freeze => 3f,
             StatusType.Confusion => 3f,
             StatusType.Fragile => 3f,
+            StatusType.Root => 2f,
+            StatusType.Vulnerable => 1f,
             _ => 0f
         };
     }
@@ -265,17 +282,18 @@ public class StatusManager : MonoBehaviour
         OnStatusApplied?.Invoke(StatusType.Confusion);
     }
 
-    private void ApplyFragile(float duration)
+    private void ApplyFragile(float duration) => ApplyTimedStatus(StatusType.Fragile, duration);
+
+    private void ApplyTimedStatus(StatusType type, float duration)
     {
-        ClearStatus(StatusType.Fragile);
-        statusStartTimes[StatusType.Fragile] = Time.time;
-        statusEndTimes[StatusType.Fragile] = Time.time + duration;
-        DamageTakenMultiplier = 1.2f;
-        OnStatusApplied?.Invoke(StatusType.Fragile);
+        ClearStatus(type);
+        statusStartTimes[type] = Time.time;
+        statusEndTimes[type] = Time.time + duration;
+        OnStatusApplied?.Invoke(type);
     }
     public void ChangeDamageMultiplier(float amount)
     {
-        DamageTakenMultiplier += amount;
+        baseDamageTakenMultiplier += amount;
     }
     private void CleanupExpiredStatuses()
     {

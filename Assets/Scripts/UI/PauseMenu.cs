@@ -1,7 +1,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class PauseMenu : MonoBehaviour
@@ -16,7 +15,6 @@ public class PauseMenu : MonoBehaviour
     private TextMeshProUGUI titleText;
     private TextMeshProUGUI subtitleText;
     private TextMeshProUGUI controlsTitleText;
-    private TextMeshProUGUI controlsSubtitleText;
     private Button resumeButton;
     private Button retryButton;
     private Button mainMenuButton;
@@ -27,8 +25,8 @@ public class PauseMenu : MonoBehaviour
         public string ActionKey;
         public string ActionFallback;
         public string BindingText;
-        public TextMeshProUGUI ActionText;
-        public TextMeshProUGUI BindingTextComponent;
+        public Transform ActionTarget;
+        public Transform BindingTarget;
     }
 
     private void Start()
@@ -53,6 +51,8 @@ public class PauseMenu : MonoBehaviour
 
     private void Update()
     {
+        if (RunSceneTransitionState.IsChangingScene || GameDirector.Instance?.IsRunFinished == true) return;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
@@ -60,7 +60,7 @@ public class PauseMenu : MonoBehaviour
             {
                 OnResumeButtonPressed();
             }
-            else
+            else if (Time.timeScale > 0f)
             {
                 OnPauseButtonPressed();
             }
@@ -72,6 +72,7 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = 0f;
         SetMenuVisible(true);
         RefreshTexts();
+        UINavigationUtility.FocusFirstSelectable(cardRoot != null ? cardRoot.transform : null);
     }
 
     public void OnResumeButtonPressed()
@@ -82,23 +83,12 @@ public class PauseMenu : MonoBehaviour
 
     public void OnReturnToMainMenuButtonPressed()
     {
-        Time.timeScale = 1f;
-        RunSceneTransitionState.Clear();
-        SceneManager.LoadScene("MainMenu");
+        RunSceneTransitionState.ReturnToMainMenu();
     }
 
     public void OnRetryButtonPressed()
     {
-        Time.timeScale = 1f;
-        if (GameDirector.Instance != null)
-        {
-            RunSceneTransitionState.SetBiomeState(
-                GameDirector.Instance.CurrentBiomeIndex,
-                GameDirector.Instance.CurrentDifficultyValue,
-                GameDirector.Instance.GetTimer());
-        }
-
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        RunSceneTransitionState.RestartCurrentScene();
     }
 
     private void BuildPauseMenuUi()
@@ -158,21 +148,20 @@ public class PauseMenu : MonoBehaviour
         cardRoot = instance;
 
         BindPrefabReferences(instance.transform);
-        RectTransform controlsPanelRect = FindComponentAtPath<RectTransform>(instance.transform, "PauseCard/ControlsPanel");
-        if (controlsPanelRect == null)
+        bool hasControlsPanel = instance.transform.Find("PauseCard/ControlsPanel") != null;
+        bool hasControlsRows = controlRows.Count == 9;
+        bool hasButtons = resumeButton != null && retryButton != null && mainMenuButton != null;
+
+        if (!hasControlsPanel || !hasControlsRows || !hasButtons)
         {
-            Transform pauseCardTransform = instance.transform.Find("PauseCard");
-            if (pauseCardTransform != null)
-            {
-                BuildControlsPanel(pauseCardTransform);
-                BindPrefabReferences(instance.transform);
-            }
+            Destroy(instance);
+            cardRoot = null;
+            controlRows.Clear();
+            return false;
         }
 
-        ApplyPausePanelAesthetic(instance.transform);
         BindButtonListeners();
-
-        return resumeButton != null && retryButton != null && mainMenuButton != null;
+        return true;
     }
 
     private GameObject ResolvePausePanelPrefab()
@@ -195,8 +184,6 @@ public class PauseMenu : MonoBehaviour
         titleText = FindComponentAtPath<TextMeshProUGUI>(root, "PauseCard/Title");
         subtitleText = FindComponentAtPath<TextMeshProUGUI>(root, "PauseCard/Subtitle");
         controlsTitleText = FindComponentAtPath<TextMeshProUGUI>(root, "PauseCard/ControlsPanel/ControlsTitle");
-        controlsSubtitleText = FindComponentAtPath<TextMeshProUGUI>(root, "PauseCard/ControlsPanel/ControlsSubtitle");
-
         resumeButton = FindComponentAtPath<Button>(root, "PauseCard/ButtonColumn/ResumeButton");
         retryButton = FindComponentAtPath<Button>(root, "PauseCard/ButtonColumn/RetryButton");
         mainMenuButton = FindComponentAtPath<Button>(root, "PauseCard/ButtonColumn/MainMenuButton");
@@ -226,16 +213,20 @@ public class PauseMenu : MonoBehaviour
             return;
         }
 
-        TextMeshProUGUI actionText = FindComponentAtPath<TextMeshProUGUI>(rowTransform, "Action");
-        TextMeshProUGUI bindingTextComponent = FindComponentAtPath<TextMeshProUGUI>(rowTransform, "Binding");
+        Transform actionTarget = rowTransform.Find("Action");
+        Transform bindingTarget = rowTransform.Find("Binding");
+        if (actionTarget == null || bindingTarget == null)
+        {
+            return;
+        }
 
         controlRows.Add(new ControlRow
         {
             ActionKey = actionKey,
             ActionFallback = actionFallback,
             BindingText = bindingText,
-            ActionText = actionText,
-            BindingTextComponent = bindingTextComponent
+            ActionTarget = actionTarget,
+            BindingTarget = bindingTarget
         });
     }
 
@@ -422,8 +413,8 @@ public class PauseMenu : MonoBehaviour
             ActionKey = actionKey,
             ActionFallback = actionFallback,
             BindingText = bindingText,
-            ActionText = actionText,
-            BindingTextComponent = bindingTextComponent
+            ActionTarget = actionText.transform,
+            BindingTarget = bindingTextComponent.transform
         });
     }
 
@@ -508,27 +499,34 @@ public class PauseMenu : MonoBehaviour
             SetTextAtPath("PauseCard/ControlsPanel/ControlsTitle", L("pause.controls.title", "Controls"));
         }
 
-        if (controlsSubtitleText != null)
-        {
-            controlsSubtitleText.text = L("pause.controls.subtitle", "Quick reference for the current build while you're paused.");
-        }
-        else
-        {
-            SetTextAtPath("PauseCard/ControlsPanel/ControlsSubtitle", L("pause.controls.subtitle", "Quick reference for the current build while you're paused."));
-        }
-
         for (int i = 0; i < controlRows.Count; i++)
         {
             ControlRow row = controlRows[i];
-            if (row.ActionText != null)
-            {
-                row.ActionText.text = L(row.ActionKey, row.ActionFallback);
-            }
+            SetTextAtTransform(row.ActionTarget, L(row.ActionKey, row.ActionFallback));
+            SetTextAtTransform(row.BindingTarget, row.BindingText);
+        }
+    }
 
-            if (row.BindingTextComponent != null)
-            {
-                row.BindingTextComponent.text = row.BindingText;
-            }
+    private void SetTextAtTransform(Transform target, string value)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        TMP_Text tmp = target.GetComponent<TMP_Text>();
+        if (tmp != null)
+        {
+            tmp.text = value;
+            LocalizedFontResolver.ApplyTo(tmp, fallbackTmpFont);
+            return;
+        }
+
+        Text legacy = target.GetComponent<Text>();
+        if (legacy != null)
+        {
+            legacy.text = value;
+            LocalizedFontResolver.ApplyTo(legacy);
         }
     }
 

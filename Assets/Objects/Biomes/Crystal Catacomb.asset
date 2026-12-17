@@ -16,9 +16,12 @@ MonoBehaviour:
   tileTint: {r: 0.18422915, g: 0.55294263, b: 0.8490566, a: 1}
   sceneName: 
   wavesToClear: 10
+  rupeeYieldBaseline: 80
   commonEnemies:
   - {fileID: 1433850337741783130, guid: 5f45f82053990cb448bb181de432a53f, type: 3}
   - {fileID: 2315381636569351507, guid: b8afc3f45e2b5284ead73e0c4cedd867, type: 3}
   - {fileID: 517600912859041221, guid: 7f5be83352933f24eacff09caf58b6b9, type: 3}
+  - {fileID: 3711407988965906233, guid: 3de2a0b3a3693c74bb6aab073b43dbbf, type: 3}
+  - {fileID: 1760634891059401858, guid: 8e3c2d90ec8969841a96ae026646dc66, type: 3}
   bossPool:
-  - {fileID: 2315381636569351507, guid: b8afc3f45e2b5284ead73e0c4cedd867, type: 3}
+  - {fileID: 7193334606115073077, guid: 49eebae7824c04b41aa3e0c51a3b92d8, type: 3}

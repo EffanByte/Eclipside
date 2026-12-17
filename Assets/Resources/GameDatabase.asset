@@ -54,6 +54,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cf6da9477a7641a4b4596e50d98b7927, type: 2}
   - {fileID: 11400000, guid: 18f793eb4ee7442bac498ab613e9eea8, type: 2}
   - {fileID: 11400000, guid: d0121f2c4061433bbcb31e045271ccb7, type: 2}
+  allPermanentItems:
+  - {fileID: 11400000, guid: 1d439417e51e470f9a29c40e2cb0ba9a, type: 2}
+  - {fileID: 11400000, guid: d75ed8d0784f494a81a90d05af0898ac, type: 2}
+  - {fileID: 11400000, guid: 0017012742d64b109d27f5ff075e9e48, type: 2}
+  - {fileID: 11400000, guid: 1699f18cff2a4a08b33734586d13f11a, type: 2}
+  - {fileID: 11400000, guid: 76c273a8790c46429fb1bec53eb89fcc, type: 2}
   allCharacters:
   - {fileID: 11400000, guid: 0bec97ec63293a8488a68a09f6888447, type: 2}
   - {fileID: 11400000, guid: e12a2f60431151c4f94478291ffe7253, type: 2}

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 121f4f83e734ef04f80e49310632e9c6
+guid: 5f4cf2dfad0142540b2bf171b8b474be
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8012009594241763163
-    second: ice_queen_boss_0
+      213: -3816666571106615167
+    second: "Vel\u2019Kari2_0"
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ice_queen_boss_0
+      name: "Vel\u2019Kari2_0"
       rect:
         serializedVersion: 2
-        x: 27
-        y: 81
-        width: 258
-        height: 310
+        x: 0
+        y: 0
+        width: 1024
+        height: 1536
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 5a8b23639bf9fc090800000000000000
-      internalID: -8012009594241763163
+      spriteID: 1800513a9f9780bc0800000000000000
+      internalID: -3816666571106615167
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      ice_queen_boss_0: -8012009594241763163
+      "Vel\u2019Kari2_0": -3816666571106615167
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -1,26 +1,26 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Collider2D))] // IsTrigger = true
+[RequireComponent(typeof(Collider2D))]
 public class HazardSpike : MonoBehaviour
 {
+    private ObsidianWarden owner;
     private float damage;
 
-    public void Setup(float dmgAmount, float duration)
+    internal void Setup(ObsidianWarden warden, float damageAmount, float duration)
     {
-        damage = dmgAmount;
-        
-        // Optional: Play emerging animation here
-        
+        owner = warden;
+        damage = damageAmount;
         Destroy(gameObject, duration);
     }
 
-    private void OnTriggerStay2D(Collider2D col)
+    private void OnTriggerStay2D(Collider2D other)
     {
-        if (col.CompareTag("Player"))
-        {
-            // Single hit logic requires a debounce or using ReceiveDamage's built-in i-frames
-            DamageInfo info = new DamageInfo(damage, DamageElement.Physical, AttackStyle.Environment, transform.position, 0f);
-            col.GetComponent<PlayerController>()?.ReceiveDamage(info);
-        }
+        if (owner == null || !other.CompareTag("Player")) return;
+
+        PlayerController player = other.GetComponentInParent<PlayerController>();
+        if (player == null) return;
+
+        owner.TryDamagePlayer(player, new DamageInfo(damage, DamageElement.Physical,
+            AttackStyle.Environment, transform.position));
     }
 }

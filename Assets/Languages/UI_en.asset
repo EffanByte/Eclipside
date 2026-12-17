@@ -614,6 +614,140 @@ MonoBehaviour:
     m_Localized: Item Slot 3
     m_Metadata:
       m_Items: []
+  - m_Id: 82380930295615488
+    m_Localized: The Portal Hungers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638912
+    m_Localized: Offer your Chaos Residue. Pledge more, reap greater rewards... and
+      face a greater guardian.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638913
+    m_Localized: YOUR CHAOS RESIDUE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638914
+    m_Localized: Overflow debt +{0} (guardian only)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638915
+    m_Localized: Reward CR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638916
+    m_Localized: Siphon CR (guardian only)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638917
+    m_Localized: Overflow Debt (guardian only)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638918
+    m_Localized: Guardian Power
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638919
+    m_Localized: Reward Tier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638920
+    m_Localized: Guardian Tier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638921
+    m_Localized: Mythic Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638922
+    m_Localized: Rupee Mult
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638923
+    m_Localized: Siphon and Overflow Debt harden the guardian but never improve rewards.
+      The guardian can never exceed your Reward Tier + 1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638924
+    m_Localized: Challenge the Guardian
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638925
+    m_Localized: Not Yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638926
+    m_Localized: ALL-IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833216
+    m_Localized: Cautious
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833217
+    m_Localized: Standard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833218
+    m_Localized: Bold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833219
+    m_Localized: PORTAL {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833220
+    m_Localized: Igniting...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833221
+    m_Localized: Need {0} Keys to enable the Mythic Chest chance.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833222
+    m_Localized: Open Mythic Chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86641597206843392
+    m_Localized: Chaos Residue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86641597328478208
+    m_Localized: +{0} Guardian Only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821641060352
+    m_Localized: "Chaos-Infused \xB7 +{0} CR"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821733335040
+    m_Localized: +{0}% to this stat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821733335041
+    m_Localized: +{0} max HP and a matching heal.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527632707584
+    m_Localized: Choose Run Length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148096
+    m_Localized: 'Quick
+
+      3 biomes'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148097
+    m_Localized: 'Normal
+
+      6 biomes'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148098
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

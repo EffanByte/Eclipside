@@ -300,7 +300,9 @@ public struct Vector2Serializable
 }
 public static class SaveManager
 {
-    private static string BasePath => Application.persistentDataPath;
+    private static string BasePath => PortalTestMode.IsActive
+        ? Path.Combine(Application.persistentDataPath, "PortalTest")
+        : Application.persistentDataPath;
     private const int DevelopmentCurrencyFloor = 999000;
 
     // --- NEW: THE CACHE ---
@@ -390,7 +392,9 @@ public static class SaveManager
     // --- Existing Methods (Keep these) ---
     public static void Save<T>(string filename, T data)
     {
-        string path = Path.Combine(BasePath, filename + ".json");
+        string basePath = BasePath;
+        if (PortalTestMode.IsActive) Directory.CreateDirectory(basePath);
+        string path = Path.Combine(basePath, filename + ".json");
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(path, json);
         

@@ -6,6 +6,7 @@ using UnityEngine.Tilemaps;
 using Random = UnityEngine.Random;
 #if UNITY_EDITOR
 using UnityEditor;
+using UnityEngine.InputSystem;
 #endif
 public class GameDirector : MonoBehaviour
 {
@@ -13,6 +14,7 @@ public class GameDirector : MonoBehaviour
 
     [Header("Campaign Settings")]
     [SerializeField] private List<BiomeData> campaignBiomes;
+    [SerializeField] private List<BiomeData> quickCampaignBiomes;
     private int currentBiomeIndex = 0;
 
     [Header("Progression Settings")]
@@ -24,10 +26,19 @@ public class GameDirector : MonoBehaviour
     [Header("Progression Objects")]
     [Tooltip("The Portal prefab that spawns when the biome loads")]
     [SerializeField] private GameObject biomePortalPrefab;
+    [Tooltip("Possible portal offsets from the run entry point, in world units.")]
+    [SerializeField] private Vector2[] portalSpawnOffsets =
+    {
+        new Vector2(0f, 3f), new Vector2(2.1f, 3f), new Vector2(3.9f, 1.2f), new Vector2(4.2f, -1.2f),
+        new Vector2(3.3f, -3f), new Vector2(1.2f, -4.2f), new Vector2(-.9f, -3.9f), new Vector2(-3.3f, -3f),
+        new Vector2(-3.9f, -1.5f), new Vector2(-3.9f, 1.2f), new Vector2(-3f, 3f), new Vector2(-1.2f, 4.2f),
+        new Vector2(1.5f, 4.2f), new Vector2(0f, -2.7f), new Vector2(3f, -.3f), new Vector2(-2.7f, .3f),
+    };
 
     [Header("Generation & Rewards")]
     [SerializeField] private GameObject timedChestPrefab;
     [SerializeField] private float chestSpawnRadius = 5f;
+    [SerializeField] private GameObject mythicChestPrefab;
 
     [Header("Boss Health Bar")]
     [SerializeField] private Sprite bossHealthFillSprite;
@@ -43,7 +54,9 @@ public class GameDirector : MonoBehaviour
     // State
     public bool IsWaveActive { get; private set; } = false;
     public bool IsPaused { get; private set; } = false;
+    public bool IsRunFinished { get; private set; }
     public int CurrentBiomeIndex => currentBiomeIndex;
+    internal int RunBiomeCount => campaignBiomes.Count;
     public float CurrentDifficultyValue => currentDifficultyVal;
     
     private float currentTimerValue; 
@@ -51,10 +64,21 @@ public class GameDirector : MonoBehaviour
     
     private WaveManager waveManager;
     private Transform playerTransform;
+    private Vector3 runEntryPosition;
+    private Vector3? lastPortalPosition;
+    private readonly HashSet<Vector2> usedPortalOffsets = new HashSet<Vector2>();
+    private static readonly Dictionary<BiomeData, Vector3> PreviousPortalPositions = new Dictionary<BiomeData, Vector3>();
     private BiomePortal activePortal;
     private bool bossEncounterTriggered;
     private bool bossDefeatedForBiome;
+    private bool portalOfferPending;
+    private PortalOfferResult lastPortalOffer;
+    private PortalFightBarrier activeFightBarrier;
+    private int biomesCleared;
+    private int residueOffered;
     private readonly Dictionary<Tilemap, Color> baseTilemapColors = new Dictionary<Tilemap, Color>();
+
+    public PortalOfferResult LastPortalOffer => lastPortalOffer;
 
 #if UNITY_EDITOR
     private const string BossHealthBarPath = "Assets/UI/healthbar.png";
@@ -89,33 +113,63 @@ public class GameDirector : MonoBehaviour
             ChallengeManager.Instance.ApplyActiveChallenges();
         }
 
-        PlayerController.Instance.OnPlayerDeath += CompleteRun;
+        PlayerController.Instance.OnPlayerDeath += HandlePlayerDefeated;
         waveManager.OnWaveFinished += WaveFinishedRoutine;
         BossBase.OnBossDefeated += HandleBossDefeated;
         OnWaveAdvanced += TriggerWave;
 
+        if (!RunSceneTransitionState.HasActiveRun)
+        {
+            RunMode mode = RunMode.Normal;
+#if UNITY_EDITOR
+            if (PlayModeRunLength.IsQuick) mode = RunMode.Quick;
+#endif
+            RunSceneTransitionState.BeginNewRun(mode);
+        }
+
+        bool quickRun = RunSceneTransitionState.Mode == RunMode.Quick;
+        if (quickRun) campaignBiomes = quickCampaignBiomes;
+
         if (campaignBiomes == null || campaignBiomes.Count == 0)
         {
-            Debug.LogError("No Biomes assigned to GameDirector!");
+            Debug.LogError($"No biomes assigned for {RunSceneTransitionState.Mode} runs.");
             return;
         }
 
-        if (!RunSceneTransitionState.HasActiveRun)
-        {
-            RunSceneTransitionState.BeginNewRun();
-        }
+        ChaosResidueManager chaos = ChaosResidueManager.Instance;
+        chaos.UseQuickRunCaps = quickRun;
+        chaos.BeginRun();
+
+        StatisticsManager.Instance?.ResetRunSession();
+        StatisticsManager.Instance?.IncrementStat("TOTAL_RUNS");
+        runEntryPosition = PlayerController.Instance.transform.position;
 
         currentTimerValue = RunSceneTransitionState.CurrentRunTimeSeconds;
         currentDifficultyVal = CalculateDifficultyFromTime(currentTimerValue);
         LoadBiome(RunSceneTransitionState.CurrentBiomeIndex);
+
+#if UNITY_EDITOR
+        if (PortalTestMode.IsActive)
+        {
+            PortalTestControls.Create(this, waveManager);
+            ChaosMessageToast.Show("Portal Test Mode. R adds 10 CR. K defeats the active guardian.");
+        }
+#endif
     }
 
     private void Update()
     {
-        if (IsPaused)
+        if (IsPaused || IsRunFinished || RunSceneTransitionState.IsChangingScene)
         {
             return;
         }
+
+#if UNITY_EDITOR
+        if (PortalTestMode.IsActive && Time.timeScale > 0f && Keyboard.current?.kKey.wasPressedThisFrame == true)
+        {
+            waveManager.ActiveBoss?.DefeatForPortalTest();
+        }
+#endif
 
         currentTimerValue += Time.deltaTime;
         currentDifficultyVal = CalculateDifficultyFromTime(currentTimerValue);
@@ -130,7 +184,7 @@ public class GameDirector : MonoBehaviour
     {
         if (PlayerController.Instance != null)
         {
-            PlayerController.Instance.OnPlayerDeath -= CompleteRun;
+            PlayerController.Instance.OnPlayerDeath -= HandlePlayerDefeated;
         }
 
         if (waveManager != null)
@@ -155,7 +209,7 @@ public class GameDirector : MonoBehaviour
         if (index >= campaignBiomes.Count)
         {
             Debug.Log("YOU WON THE GAME! All Biomes Cleared.");
-            CompleteRun();
+            CompleteRun(true);
             return;
         }
 
@@ -165,10 +219,14 @@ public class GameDirector : MonoBehaviour
         maxWaveCount = Mathf.Max(1, currentBiome.wavesToClear);
         bossEncounterTriggered = false;
         bossDefeatedForBiome = false;
-        playerTransform = PlayerController.Instance != null ? PlayerController.Instance.transform : null;
+        portalOfferPending = false;
+        PlayerController player = PlayerController.Instance;
+        playerTransform = player != null ? player.transform : null;
 
         PrepareSceneForBiomeLoad();
+        if (player != null && !player.IsDead) player.RestoreFullHealth();
         ApplyBiomeTileTint(currentBiome);
+        ChaosResidueHudMeter.RefreshForBiome(ChaosResidueManager.Instance);
 
         Debug.Log($"=== ENTERING BIOME: {currentBiome.GetDisplayName()} ===");
         BiomeTitleOverlay.Show(currentBiome);
@@ -178,9 +236,9 @@ public class GameDirector : MonoBehaviour
 
         ZoneSpawner.SpawnZones();
 
-        SpawnBiomePortal();
         SpawnChests();
-        TriggerWave();  
+        SpawnBiomePortal(currentBiome);
+        TriggerWave();
     }
 
     // ---------------------------------------------------------
@@ -204,27 +262,28 @@ public class GameDirector : MonoBehaviour
     }
 
 
-     public void WaveFinishedRoutine(int waveCount)
+    public void WaveFinishedRoutine(int waveCount)
     {
         IsWaveActive = false;
         OnCombatStateChanged?.Invoke(false);
 
-        if (bossEncounterTriggered)
+        if (IsRunFinished || bossEncounterTriggered)
         {
             return;
         }
 
-        if (waveManager.CurrentWave > maxWaveCount)
+        if (waveCount > maxWaveCount)
         {
-            Debug.Log($"All waves cleared in {campaignBiomes[currentBiomeIndex].biomeName}. Activate the portal to summon the boss.");
-            StopAllCoroutines(); 
-            return;
+            Debug.Log($"All waves cleared in {campaignBiomes[currentBiomeIndex].biomeName}. Interact with the portal to challenge the guardian.");
+            ChaosMessageToast.Show(L("portal.waves_cleared", "Waves cleared. Interact with the portal to challenge the guardian."));
         }
         else
+        {
             OnWaveAdvanced?.Invoke();
+        }
     }
 
-    private void SpawnBiomePortal()
+    private void SpawnBiomePortal(BiomeData biome)
     {
         if (activePortal != null)
         {
@@ -234,9 +293,7 @@ public class GameDirector : MonoBehaviour
 
         if (biomePortalPrefab != null && playerTransform != null)
         {
-            // Spawn the portal a few units away from the player
-            Vector3 spawnPos = playerTransform.position + new Vector3(0, 3f, 0); 
-            GameObject portalObj = Instantiate(biomePortalPrefab, spawnPos, Quaternion.identity);
+            GameObject portalObj = Instantiate(biomePortalPrefab, ChoosePortalPosition(biome), Quaternion.identity);
             activePortal = portalObj.GetComponent<BiomePortal>();
         }
         else
@@ -245,39 +302,131 @@ public class GameDirector : MonoBehaviour
         }
     }
 
+    private Vector3 ChoosePortalPosition(BiomeData biome)
+    {
+        Vector3 fixedPosition = runEntryPosition + Vector3.up * 3f;
+        if (PortalTestMode.IsActive || portalSpawnOffsets == null || portalSpawnOffsets.Length == 0)
+        {
+            return fixedPosition;
+        }
+
+        Physics2D.SyncTransforms();
+        int obstructionMask = ~LayerMask.GetMask("Player", "Enemy", "EnemyDamage", "UI", "Ignore Raycast");
+        bool hasPreviousBiomePosition = PreviousPortalPositions.TryGetValue(biome, out Vector3 previousBiomePosition);
+        var fresh = new List<Vector2>();
+        var reused = new List<Vector2>();
+
+        foreach (Vector2 offset in portalSpawnOffsets)
+        {
+            Vector3 position = runEntryPosition + (Vector3)offset;
+            if (Vector2.Distance(position, playerTransform.position) < 1.5f ||
+                (lastPortalPosition.HasValue && Vector2.Distance(position, lastPortalPosition.Value) < .5f) ||
+                (hasPreviousBiomePosition && Vector2.Distance(position, previousBiomePosition) < .5f))
+            {
+                continue;
+            }
+
+            bool blocked = false;
+            foreach (Collider2D hit in Physics2D.OverlapCircleAll(position, .6f, obstructionMask))
+            {
+                if (!hit.isTrigger || hit.GetComponentInParent<IInteractable>() != null)
+                {
+                    blocked = true;
+                    break;
+                }
+            }
+
+            if (blocked) continue;
+            (usedPortalOffsets.Contains(offset) ? reused : fresh).Add(offset);
+        }
+
+        List<Vector2> available = fresh.Count > 0 ? fresh : reused;
+        if (available.Count == 0) return fixedPosition;
+
+        Vector2 chosen = available[Random.Range(0, available.Count)];
+        usedPortalOffsets.Add(chosen);
+        Vector3 spawn = runEntryPosition + (Vector3)chosen;
+        lastPortalPosition = spawn;
+        PreviousPortalPositions[biome] = spawn;
+        return spawn;
+    }
+
     public void HandlePortalInteraction()
     {
+        if (IsRunFinished || portalOfferPending || bossEncounterTriggered ||
+            FindFirstObjectByType<WraithboundMimic>() != null)
+        {
+            return;
+        }
+
         if (bossDefeatedForBiome)
         {
             AdvanceToNextBiome();
             return;
         }
 
-        if (bossEncounterTriggered)
+        if (waveManager.CurrentWave <= maxWaveCount)
         {
-            Debug.Log("Boss encounter already active.");
+            ChaosMessageToast.Show(L("portal.waves_required", "Clear the remaining waves to challenge the guardian."));
             return;
         }
 
         if (!waveManager.HasBossAvailable())
         {
-            Debug.LogWarning("No boss configured for this biome. Advancing immediately.");
-            AdvanceToNextBiome();
+            Debug.LogError($"No guardian configured for {campaignBiomes[currentBiomeIndex].biomeName}.");
             return;
         }
 
+        portalOfferPending = true;
+        PortalOfferUI.Show(OnPortalOfferConfirmed, OnPortalOfferCancelled);
+    }
+
+    private void OnPortalOfferConfirmed(OfferPercent offerPercent)
+    {
+        if (!portalOfferPending || IsRunFinished) return;
+
+        portalOfferPending = false;
+
+        ChaosResidueManager chaos = ChaosResidueManager.Instance;
+        lastPortalOffer = PortalOfferMath.Resolve(chaos.CurrentCr, chaos.OverflowDebt, offerPercent, chaos.Config);
+        residueOffered += lastPortalOffer.rewardCr;
+        chaos.SpendForBoss();
+
+        Debug.Log($"<color=cyan>[PortalOffer] {lastPortalOffer.offerPercent}: RewardCR {lastPortalOffer.rewardCr} (T{lastPortalOffer.rewardTier}) · Siphon {lastPortalOffer.siphonCr} · Debt {lastPortalOffer.overflowDebtApplied} · GuardianPower {lastPortalOffer.bossPowerCr} (T{lastPortalOffer.bossTier})</color>");
+        StartBossEncounterWithOffer(lastPortalOffer);
+    }
+
+    private void OnPortalOfferCancelled()
+    {
+        portalOfferPending = false;
+    }
+
+    private void StartBossEncounterWithOffer(PortalOfferResult offer)
+    {
         Debug.Log($"Summoning biome boss for {campaignBiomes[currentBiomeIndex].biomeName}.");
         bossEncounterTriggered = true;
         ClearActiveEnemies();
         waveManager.ResetCombatTracking();
-        waveManager.StartBossEncounter(currentDifficultyVal);
+
+        Vector3 barrierCenter = activePortal != null
+            ? activePortal.transform.position
+            : (PlayerController.Instance != null ? PlayerController.Instance.transform.position : Vector3.zero);
+        activeFightBarrier = PortalFightBarrier.Activate(barrierCenter,
+            emberFrames: activePortal != null ? activePortal.CombatEmberFrames : null);
+
+        Vector2 awayFromPlayer = (Vector2)(barrierCenter - playerTransform.position);
+        if (awayFromPlayer.sqrMagnitude < 0.01f) awayFromPlayer = Vector2.up;
+        Vector3 bossSpawn = barrierCenter + (Vector3)(awayFromPlayer.normalized * 2.4f);
+        waveManager.StartBossEncounter(currentDifficultyVal, offer, bossSpawn, activeFightBarrier);
     }
 
     public string GetPortalPrompt()
     {
         if (bossDefeatedForBiome)
         {
-            return L("portal.enter", "Enter Portal");
+            return currentBiomeIndex + 1 == campaignBiomes.Count
+                ? L("portal.finish_run", "Finish Run")
+                : L("portal.enter", "Enter Portal");
         }
 
         if (bossEncounterTriggered)
@@ -285,19 +434,22 @@ public class GameDirector : MonoBehaviour
             return L("portal.boss_active", "Boss Active");
         }
 
-        return L("portal.challenge_boss", "Challenge Boss");
+        return waveManager.CurrentWave <= maxWaveCount
+            ? L("portal.waves_required", "Clear the remaining waves to challenge the guardian.")
+            : L("portal.challenge_boss", "Challenge Boss");
     }
 
     // Called by the BiomePortal.cs script when the player interacts with it
     public void AdvanceToNextBiome()
     {
+        if (IsRunFinished || !bossDefeatedForBiome) return;
+
         int nextBiomeIndex = currentBiomeIndex + 1;
 
         if (nextBiomeIndex >= campaignBiomes.Count)
         {
             Debug.Log("VICTORY! All Biomes Cleared!");
-            RunSceneTransitionState.Clear();
-            CompleteRun();
+            CompleteRun(true);
         }
         else
         {
@@ -314,7 +466,7 @@ public class GameDirector : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Vector2 offset = Random.insideUnitCircle * chestSpawnRadius;
-            GameObject chest = Instantiate(timedChestPrefab, playerTransform.position + (Vector3)offset, Quaternion.identity);
+            GameObject chest = Instantiate(timedChestPrefab, runEntryPosition + (Vector3)offset, Quaternion.identity);
             
             TimedChest chestScript = chest.GetComponent<TimedChest>();
             if (chestScript != null) chestScript.Setup(1); 
@@ -324,32 +476,137 @@ public class GameDirector : MonoBehaviour
     public void SetMaxWaveCount(int count) { maxWaveCount = count; }
     public int GetMaxWaveCount() { return maxWaveCount; }
 
-    private void CompleteRun()
-    {
-        RunSceneTransitionState.Clear();
+    private void HandlePlayerDefeated() => CompleteRun(false);
 
-        if (StatisticsManager.Instance != null)
-            StatisticsManager.Instance.IncrementStat("RUNS_COMPLETED");
-        else
-            Debug.Log("Statistics Manager not initialized");
+    private void CompleteRun(bool victory)
+    {
+        if (IsRunFinished) return;
+
+        IsRunFinished = true;
+        IsWaveActive = false;
+        RunSceneTransitionState.Clear();
+        StopAllCoroutines();
+        waveManager.ResetCombatTracking();
+        ClearActiveEnemies();
+
+        if (activeFightBarrier != null)
+        {
+            activeFightBarrier.Deactivate();
+            activeFightBarrier = null;
+        }
+
+        portalOfferPending = false;
+        ChaosResidueManager.Instance.SpendForBoss();
+        Time.timeScale = 0f;
+
+        // The GDD puts the baseline between 35 and 45 Gold per completed environment.
+        int gold = biomesCleared * 40;
+        if (gold > 0) CurrencyManager.AddCurrency(CurrencyType.Gold, gold);
+
+        StatisticsManager.Instance?.IncrementStat(victory ? "RUNS_COMPLETED" : "TOTAL_DEATHS");
+        RunResultUI.Show(victory, biomesCleared, campaignBiomes.Count, waveManager.RegularKills,
+            residueOffered, currentTimerValue, gold);
+        if (victory) OnRunCompleted?.Invoke();
     }
 
     public float GetTimer() => currentTimerValue;
 
     private void HandleBossDefeated(BossBase boss)
     {
-        if (!bossEncounterTriggered || bossDefeatedForBiome)
+        if (IsRunFinished || !bossEncounterTriggered || boss != waveManager.ActiveBoss)
         {
             return;
         }
 
         bossEncounterTriggered = false;
-        bossDefeatedForBiome = true;
+        biomesCleared++;
+        if (boss is Nyxarion)
+        {
+            var progression = SaveManager.Profile.progression ??= new ProgressionData();
+            var flags = progression.flags ??= new ProgressionFlags();
+            if (!flags.has_defeated_final_boss)
+            {
+                flags.has_defeated_final_boss = true;
+                SaveManager.SaveProfile();
+            }
+        }
         IsWaveActive = false;
         OnCombatStateChanged?.Invoke(false);
         OnLevelCompleted?.Invoke();
 
-        Debug.Log($"Boss defeated in {campaignBiomes[currentBiomeIndex].biomeName}. Portal is now ready.");
+        if (activeFightBarrier != null)
+        {
+            activeFightBarrier.Deactivate();
+            activeFightBarrier = null;
+        }
+
+        AwardPortalRewards();
+        ClearActiveEnemies();
+        bossDefeatedForBiome = true;
+        if (activePortal != null) activePortal.ShowActivatedSprite();
+        ChaosMessageToast.Show(currentBiomeIndex + 1 == campaignBiomes.Count
+            ? L("portal.run_ready", "Interact with the portal to finish the run.")
+            : L("portal.travel_ready", "Portal ready. Interact to travel to the next biome."));
+        Debug.Log($"Boss defeated in {campaignBiomes[currentBiomeIndex].biomeName}. Portal ready.");
+    }
+
+    private void AwardPortalRewards()
+    {
+        BiomeData biome = campaignBiomes[currentBiomeIndex];
+        ChaosResidueConfig config = ChaosResidueManager.Instance.Config;
+        PortalOfferResult offer = lastPortalOffer;
+
+        int baseline = biome != null && biome.rupeeYieldBaseline > 0 ? biome.rupeeYieldBaseline : 25;
+        float payout = baseline * Random.Range(config.rupeePayoutMin, config.rupeePayoutMax) * config.RupeeMultForTier(offer.rewardTier);
+        int rupees = Mathf.RoundToInt(payout);
+
+        if (rupees > 0 && PlayerController.Instance != null)
+        {
+            PlayerController.Instance.AddCurrency(CurrencyType.Rupee, rupees);
+        }
+
+        if (StatisticsManager.Instance != null)
+        {
+            StatisticsManager.Instance.IncrementStat("KILLS_MINIBOSS");
+            StatisticsManager.Instance.IncrementStat("PORTALS_OPENED");
+        }
+
+        Debug.Log($"<color=cyan>[PortalOffer] RewardTier T{offer.rewardTier}: +{rupees} rupees (baseline {baseline}, x{config.RupeeMultForTier(offer.rewardTier):0.00}).</color>");
+
+        TrySpawnMythicChest(config, offer);
+    }
+
+    private void TrySpawnMythicChest(ChaosResidueConfig config, PortalOfferResult offer)
+    {
+        int keysOwned = PlayerController.Instance != null ? PlayerController.Instance.keys : 0;
+        int keysRequired = config.mythicChestKeysRequired;
+
+        if (keysOwned < keysRequired)
+        {
+            ChaosMessageToast.Show(L("portal.chest.need_keys", "Need {0} Keys to enable the Mythic Chest chance.", keysRequired));
+            return;
+        }
+
+        int chance = config.MythicChestChanceForTier(offer.rewardTier);
+        if (Random.Range(0, 100) >= chance)
+        {
+            Debug.Log($"[PortalOffer] Mythic Chest roll failed ({chance}% chance at T{offer.rewardTier}).");
+            return;
+        }
+
+        if (mythicChestPrefab == null)
+        {
+            Debug.LogWarning("[PortalOffer] Mythic Chest roll succeeded but no prefab is assigned to GameDirector.");
+            return;
+        }
+
+        Vector3 spawnPos = activePortal != null
+            ? activePortal.transform.position + new Vector3(1.5f, 1.5f, 0f)
+            : Vector3.zero;
+        GameObject chest = Instantiate(mythicChestPrefab, spawnPos, Quaternion.identity);
+        chest.GetComponent<MythicChest>()?.Setup(keysRequired);
+
+        Debug.Log($"<color=yellow>[PortalOffer] Mythic Chest spawned! ({chance}% chance at T{offer.rewardTier})</color>");
     }
 
     private float CalculateDifficultyFromTime(float elapsedSeconds)
@@ -411,6 +668,13 @@ public class GameDirector : MonoBehaviour
     private void PrepareSceneForBiomeLoad()
     {
         StopAllCoroutines();
+
+        if (activeFightBarrier != null)
+        {
+            activeFightBarrier.Deactivate();
+            activeFightBarrier = null;
+        }
+
         ZoneSpawner.ClearZones();
         waveManager.ResetCombatTracking();
         activePortal = null;

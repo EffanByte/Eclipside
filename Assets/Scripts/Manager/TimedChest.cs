@@ -6,7 +6,7 @@ public class TimedChest : MonoBehaviour, IInteractable
 {
     [Header("Loot Configuration")]
     [SerializeField] private List<WeaponData> weaponPool;
-    [SerializeField] private List<ItemData> consumablePool; // nneed to chhange this to retrieve for consumable DB automatically
+    [SerializeField] private List<ItemData> consumablePool; // Consumables and permanent item rewards
     [SerializeField] private ItemData keyItem; // Reference to your Key "CurrencyItem"
 
     [Header("Reward Spawning")]
@@ -44,7 +44,7 @@ public class TimedChest : MonoBehaviour, IInteractable
         }
     }
 
-    public string GetInteractionPrompt()
+    public virtual string GetInteractionPrompt()
     {
         return isOpened ? "" : "Open Chest";
     }
@@ -77,10 +77,10 @@ public class TimedChest : MonoBehaviour, IInteractable
         {
             chestCollider.enabled = false;
         }
-        StatisticsManager.Instance.IncrementStat("CHESTS_OPENED");
+        StatisticsManager.Instance?.IncrementStat("CHESTS_OPENED");
     }
 
-    private ItemData ResolveReward(float roll, float playerLuck)
+    protected virtual ItemData ResolveReward(float roll, float playerLuck)
     {
         List<WeaponData> eligibleWeapons = GetEligibleWeapons();
         List<ItemData> eligibleItems = GetEligibleItems();
@@ -113,7 +113,7 @@ public class TimedChest : MonoBehaviour, IInteractable
         return null;
     }
 
-    private List<WeaponData> GetEligibleWeapons()
+    protected List<WeaponData> GetEligibleWeapons()
     {
         List<WeaponData> eligibleWeapons = new List<WeaponData>();
         if (weaponPool == null)
@@ -133,7 +133,7 @@ public class TimedChest : MonoBehaviour, IInteractable
         return eligibleWeapons;
     }
 
-    private List<ItemData> GetEligibleItems()
+    protected List<ItemData> GetEligibleItems()
     {
         List<ItemData> eligibleItems = new List<ItemData>();
         if (consumablePool == null)
@@ -155,7 +155,7 @@ public class TimedChest : MonoBehaviour, IInteractable
 
     private bool IsRewardSupported(ItemData item)
     {
-        return item is WeaponData || item is ConsumableItem || item is CurrencyItem;
+        return item is WeaponData or ConsumableItem or CurrencyItem or PermanentItem;
     }
 
     private void SetKeyCount(int count)

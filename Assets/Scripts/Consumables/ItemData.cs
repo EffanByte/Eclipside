@@ -11,13 +11,15 @@ public abstract class ItemData : ScriptableObject
     public Sprite icon;
     [TextArea] public string description;
     public ItemRarity rarity;
+    public virtual bool IsPermanent => false;
     [SerializeField] private string localizationTable;
     [SerializeField] private string nameLocalizationKey;
     [SerializeField] private string descriptionLocalizationKey;
 
     public string GetDisplayName()
     {
-        return ResolveLocalizedValue(nameLocalizationKey, itemName, ".name");
+        string displayName = ResolveLocalizedValue(nameLocalizationKey, itemName, ".name");
+        return IsPermanent ? $"{displayName} (P)" : displayName;
     }
 
     public string GetLocalizedDescription()

@@ -102,6 +102,9 @@ public class PlayerController : MonoBehaviour
 
     private Dictionary<string, ActiveBuff> activeBuffs = new Dictionary<string, ActiveBuff>();  
     private Dictionary<string, ActiveWaveEffect> activeWaveEffects = new Dictionary<string, ActiveWaveEffect>();
+    private readonly Dictionary<PermanentItem, int> permanentItemStacks = new();
+    private readonly Dictionary<PermanentItemStat, float> permanentItemBonuses = new();
+    private float permanentCriticalDamageScale = 1f;
 
 
     // --- References ---
@@ -382,7 +385,7 @@ public class PlayerController : MonoBehaviour
 
         // Any -> Dash (Priority)
         fsm.AddTransitionFromAny("Dash", t => 
-            dashRequested && !isDashing && !statusMgr.IsFrozen
+            dashRequested && !isDashing && !statusMgr.IsFrozen && !statusMgr.HasStatus(StatusType.Root)
         );
 
         // Any -> Attack
@@ -425,7 +428,7 @@ public class PlayerController : MonoBehaviour
     // 1. MOVEMENT LOGIC
     private void MoveLogic(float speedMultiplier)
     {
-        if (statusMgr.IsFrozen) 
+        if (statusMgr.IsFrozen || statusMgr.HasStatus(StatusType.Root))
         {
             rb.linearVelocity = Vector2.zero;
             return;
@@ -435,7 +438,7 @@ public class PlayerController : MonoBehaviour
         if (statusMgr.IsConfused) finalInput *= -1; 
         
         // Calculate speed based on Stats AND State (Walk vs Run)
-        float currentSpeed = movementSpeed * speedMultiplier;
+        float currentSpeed = GetCurrentMovementSpeed() * speedMultiplier;
 
         // FLIP LOGIC
         if (rawInputMovement.x > 0) transform.localScale = new Vector3(0.1f, 0.1f, 1);
@@ -505,7 +508,7 @@ public class PlayerController : MonoBehaviour
         gameObject.SetActive(true);
         transform.position = Vector2.zero;
         ClearActiveWaveEffects();
-        healthComp.Heal(healthComp.GetMaxHealth());
+        RestoreFullHealth();
         isDead = false;
         pendingLuckRupeeFraction = 0f;
         isReviveInvulnerable = false;
@@ -527,17 +530,15 @@ public class PlayerController : MonoBehaviour
         return transform.localScale.x < 0 ? Vector2.left : Vector2.right; 
     }
 
+    internal bool CanEquipWeapon(WeaponData weapon) =>
+        (!ChallengeManager.theGladiator || weapon is not MagicWeapon)
+        && (characterRuntime == null || characterRuntime.CanEquipWeapon(weapon));
+
     public bool EquipWeapon(WeaponData newWeapon)
     {
-        if (ChallengeManager.theGladiator && newWeapon is MagicWeapon)
+        if (!CanEquipWeapon(newWeapon))
         {
-            Debug.Log("Can't equip weapon due to gladiator");
-            return false;
-        }
-
-        if (characterRuntime != null && !characterRuntime.CanEquipWeapon(newWeapon))
-        {
-            Debug.Log($"[Character] {characterRuntime.GetActiveCharacterName()} cannot equip {newWeapon?.name ?? "null"}.");
+            Debug.Log($"[Player] Cannot equip {newWeapon?.name ?? "null"} with the current character or challenge.");
             return false;
         }
 
@@ -700,6 +701,8 @@ public class PlayerController : MonoBehaviour
     // --- Interaction ---
     private void AttemptInteract()
     {
+        if (isDead || Time.timeScale <= 0f) return;
+
         Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, interactionRadius, interactionLayer);
         IInteractable closest = null;
         float closestDist = Mathf.Infinity;
@@ -722,9 +725,11 @@ public class PlayerController : MonoBehaviour
     }
 
     // --- Damage & Status ---
-    public void ReceiveDamage(DamageInfo dmg)
+    public void ReceiveDamage(DamageInfo dmg) => ReceiveDamage(dmg, null);
+
+    internal bool ReceiveDamage(DamageInfo dmg, StatusType? statusOverride, float statusDuration = -1f, float statusDamage = -1f)
     {
-        if (isDashing || isReviveInvulnerable) return; // i-frames
+        if (isDead || isDashing || isReviveInvulnerable) return false;
 
         float finalAmount = dmg.amount * statusMgr.DamageTakenMultiplier;
         if (characterRuntime != null)
@@ -732,10 +737,10 @@ public class PlayerController : MonoBehaviour
             finalAmount *= characterRuntime.GetIncomingDamageMultiplier(dmg, false);
         }
 
-        if (dmg.element != DamageElement.True)
+        if (statusOverride.HasValue || dmg.element != DamageElement.True)
         {
-            StatusType effect = statusMgr.GetStatusFromElement(dmg.element);
-            TryAddStatus(effect);
+            StatusType effect = statusOverride ?? statusMgr.GetStatusFromElement(dmg.element);
+            statusMgr.TryAddStatus(effect, statusDuration, statusDamage);
         }
         
         if (statusMgr != null)
@@ -747,6 +752,20 @@ public class PlayerController : MonoBehaviour
         
         WaveManager waveMgr = FindFirstObjectByType<WaveManager>();
         if(waveMgr) waveMgr.TookDamageThisWave();
+        return true;
+    }
+
+    internal void MoveFromGuardianHit(Vector2 direction, float distance)
+    {
+        direction.Normalize();
+        if (direction == Vector2.zero || distance <= 0f || isDead) return;
+
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(Physics2D.GetLayerCollisionMask(gameObject.layer));
+        var hits = new RaycastHit2D[8];
+        int count = rb.Cast(direction, filter, hits, distance);
+        for (int i = 0; i < count; i++) distance = Mathf.Min(distance, Mathf.Max(0f, hits[i].distance - 0.01f));
+        rb.position += direction * distance;
     }
 
     public void StatusDamage(DamageInfo dmg)
@@ -980,13 +999,40 @@ public class PlayerController : MonoBehaviour
         return true;
     }
 
+    internal bool TryAcquirePermanentItem(PermanentItem item)
+    {
+        if (item == null || isDead || !RunSceneTransitionState.HasActiveRun) return false;
+
+        permanentItemStacks.TryGetValue(item, out int stacks);
+        permanentItemStacks[item] = ++stacks;
+        foreach (PermanentItem.StatModifier modifier in item.modifiers)
+        {
+            permanentItemBonuses[modifier.stat] = GetPermanentItemBonus(modifier.stat) + modifier.amount;
+        }
+        permanentCriticalDamageScale *= item.criticalDamageScale;
+
+        ChaosResidueManager.Instance.GrantPermanentItemResidue(item.rarity);
+        ItemAcquisitionToast.Show(item, stacks);
+        return true;
+    }
+
+    internal void ClearPermanentItems()
+    {
+        permanentItemStacks.Clear();
+        permanentItemBonuses.Clear();
+        permanentCriticalDamageScale = 1f;
+    }
+
+    private float GetPermanentItemBonus(PermanentItemStat stat) =>
+        permanentItemBonuses.TryGetValue(stat, out float bonus) ? bonus : 0f;
+
     public float GetDamageMultiplierForWeapon(WeaponData weapon)
     {
-        float multiplier = globalDamageMultiplier;
+        float multiplier = globalDamageMultiplier * Mathf.Max(0.01f, 1f + GetPermanentItemBonus(PermanentItemStat.AllDamage));
 
         if (weapon is MagicWeapon)
         {
-            multiplier *= magicDamageMultiplier;
+            multiplier *= magicDamageMultiplier * Mathf.Max(0.01f, 1f + GetPermanentItemBonus(PermanentItemStat.MagicDamage));
         }
         else if (weapon is HeavyMelee)
         {
@@ -995,6 +1041,11 @@ public class PlayerController : MonoBehaviour
         else
         {
             multiplier *= lightDamageMultiplier;
+        }
+
+        if (weapon is not MagicWeapon)
+        {
+            multiplier *= Mathf.Max(0.01f, 1f + GetPermanentItemBonus(PermanentItemStat.MeleeDamage));
         }
 
         if (characterRuntime != null)
@@ -1007,7 +1058,7 @@ public class PlayerController : MonoBehaviour
 
     public float GetAttackSpeedMultiplierForWeapon(WeaponData weapon)
     {
-        float multiplier = playerAttackSpeedMultiplier;
+        float multiplier = playerAttackSpeedMultiplier * Mathf.Max(0.01f, 1f + GetPermanentItemBonus(PermanentItemStat.AttackSpeed));
 
         if (weapon is MagicWeapon)
         {
@@ -1032,7 +1083,8 @@ public class PlayerController : MonoBehaviour
 
     public float GetCriticalChanceForWeapon(WeaponData weapon, float weaponCritChance)
     {
-        float finalChance = (weaponCritChance * critChanceMultiplier) + critChanceFlatBonus;
+        float finalChance = (weaponCritChance * critChanceMultiplier) + critChanceFlatBonus
+            + GetPermanentItemBonus(PermanentItemStat.CriticalChance);
 
         if (characterRuntime != null)
         {
@@ -1044,7 +1096,7 @@ public class PlayerController : MonoBehaviour
 
     public float GetCriticalDamageMultiplier()
     {
-        return Mathf.Max(1f, critDamageMultiplier);
+        return Mathf.Max(1f, critDamageMultiplier * permanentCriticalDamageScale);
     }
 
     public float GetProjectileSpeedMultiplier()
@@ -1176,26 +1228,42 @@ public class PlayerController : MonoBehaviour
         OnExpChanged?.Invoke(currentExp, expToNextLevel);
     }
 
-    public void ApplyPermanentUpgrade(StatType stat)
+    public void ApplyPermanentUpgrade(StatType stat) => ApplyPermanentUpgrade(stat, 1f);
+
+    internal static float GetPermanentUpgradeAmount(StatType stat) => stat switch
     {
+        StatType.BaseDamage or StatType.MagicDamage or StatType.HeavyDamage
+            or StatType.CritDamage or StatType.projectileSpeed => 0.1f,
+        StatType.CritChance => 5f,
+        StatType.Luck or StatType.MaxHealth => 1f,
+        StatType.Speed or StatType.AttackSpeed => 0.05f,
+        _ => 0f
+    };
+
+    internal void ApplyPermanentUpgrade(StatType stat, float multiplier)
+    {
+        float amount = GetPermanentUpgradeAmount(stat) * multiplier;
         switch (stat)
         {
-            case StatType.BaseDamage: globalDamageMultiplier += 0.1f; break;
-            case StatType.MagicDamage: magicDamageMultiplier += 0.1f; break;
-            case StatType.HeavyDamage: heavyDamageMultiplier += 0.1f; break;
-            case StatType.CritChance: critChanceFlatBonus += 5f; break;
-            case StatType.CritDamage: critDamageMultiplier += 0.1f; break;
+            case StatType.BaseDamage: globalDamageMultiplier += amount; break;
+            case StatType.MagicDamage: magicDamageMultiplier += amount; break;
+            case StatType.HeavyDamage: heavyDamageMultiplier += amount; break;
+            case StatType.CritChance: critChanceFlatBonus += amount; break;
+            case StatType.CritDamage: critDamageMultiplier += amount; break;
             case StatType.Luck:
                 if (!isLuckLocked)
                 {
-                    luck += 1f;
+                    luck += amount;
                     hasLuck = luck > 0f;
                 }
                 break;
-            case StatType.MaxHealth: healthComp.ModifyMaxHealth(1); healthComp.Heal(1f); break; // +1 Heart
-            case StatType.Speed: baseMovementSpeed *= 1.05f; movementSpeed = baseMovementSpeed; break;
-            case StatType.AttackSpeed: playerAttackSpeedMultiplier += 0.05f; break;
-            case StatType.projectileSpeed: projectileSpeedMultiplier += 0.1f; break;
+            case StatType.MaxHealth:
+                healthComp.SetMaxHealth(healthComp.GetMaxHealth() + amount);
+                healthComp.Heal(amount);
+                break;
+            case StatType.Speed: baseMovementSpeed *= 1f + amount; movementSpeed = baseMovementSpeed; break;
+            case StatType.AttackSpeed: playerAttackSpeedMultiplier += amount; break;
+            case StatType.projectileSpeed: projectileSpeedMultiplier += amount; break;
         }
     }
 
@@ -1219,6 +1287,8 @@ public class PlayerController : MonoBehaviour
     {
         characterRuntime?.NotifyWeaponHit(target, damageInfo);
     }
+
+    internal void RestoreFullHealth() => healthComp.Heal(healthComp.GetMaxHealth());
 
     public void Heal(float amount)
     {
@@ -1260,11 +1330,13 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    public void AddCurrency(CurrencyType type, int amount)
+    public void AddCurrency(CurrencyType type, int amount) => AddCurrency(type, amount, applyLuck: true);
+
+    internal void AddCurrency(CurrencyType type, int amount, bool applyLuck)
     {
         int finalAmount = amount;
 
-        if (type == CurrencyType.Rupee && amount > 0)
+        if (applyLuck && type == CurrencyType.Rupee && amount > 0)
         {
             finalAmount = ApplyLuckToRupeeGain(amount);
         }
@@ -1313,7 +1385,8 @@ public class PlayerController : MonoBehaviour
         movementSpeed = speed;
     }
 
-    public float GetCurrentMovementSpeed() => movementSpeed;
+    public float GetCurrentMovementSpeed() =>
+        movementSpeed * Mathf.Max(0.01f, 1f + GetPermanentItemBonus(PermanentItemStat.MoveSpeed));
     public float GetDashForce() => dashForce;
     public float GetDashDuration() => dashDuration;
     public float GetCurrentHealth() => healthComp.GetCurrentHealth();

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b05d828567694c588d145f8608faac7e, type: 3}
+  m_Name: Glass Edge
+  m_EditorClassIdentifier: Assembly-CSharp::PermanentItem
+  itemName: Glass Edge
+  icon: {fileID: -1372165304353773876, guid: fc6f3840e082b854a81bf4053a9118cb, type: 3}
+  description: Triple critical damage and -25% all damage per stack.
+  rarity: 3
+  modifiers:
+  - stat: 0
+    amount: -0.25
+  criticalDamageScale: 3

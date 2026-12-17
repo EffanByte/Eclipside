@@ -7,6 +7,20 @@ public abstract class BossBase : EnemyBase
     [Header("Boss Configuration")]
     public string bossName;
     public bool isElite = false; // Hard mode bosses
+
+    [Header("Chaos Residue")]
+    public int currentBossTier = 0;
+
+    private const string ChaosAuraResource = "VFX/ChaosAura";
+    private const float ChaosAuraFrameRate = 10f;
+    private static Sprite[] chaosAuraFrames;
+    private SpriteRenderer chaosAura;
+
+    public virtual void ApplyBossTier(int tier)
+    {
+        currentBossTier = Mathf.Clamp(tier, 0, 4);
+        RefreshChaosAura();
+    }
     
     // --- Boss UI Event ---
     // You can subscribe to this in your UIManager to draw the big boss health bar
@@ -20,8 +34,45 @@ public abstract class BossBase : EnemyBase
     protected override void Start()
     {
         base.Start();
+        RefreshChaosAura();
         // Initialize the UI health bar
         OnBossHealthChanged?.Invoke(this, currentHealth, stats.maxHealth);
+    }
+
+    private void RefreshChaosAura()
+    {
+        if (spriteRenderer == null || currentState == EnemyState.Dead) return;
+        if (currentBossTier == 0)
+        {
+            if (chaosAura != null) chaosAura.gameObject.SetActive(false);
+            return;
+        }
+
+        float strength = Mathf.InverseLerp(1, 4, currentBossTier);
+        Color tint = new Color(1f, Mathf.Lerp(.68f, 1f, strength), Mathf.Lerp(.74f, 1f, strength),
+            Mathf.Lerp(.58f, 1f, strength));
+
+        if (chaosAura == null)
+        {
+            if (chaosAuraFrames == null)
+            {
+                chaosAuraFrames = Resources.LoadAll<Sprite>(ChaosAuraResource);
+                Array.Sort(chaosAuraFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
+            }
+
+            chaosAura = SpriteBurst.Play("Chaos Aura", chaosAuraFrames, ChaosAuraFrameRate, transform.position,
+                1f, spriteRenderer, tint, transform, loop: true);
+            if (chaosAura == null) return;
+            chaosAura.sortingOrder = spriteRenderer.sortingOrder - 1;
+        }
+
+        // The sheet is one unit wide with its pivot on the ground ring.
+        Bounds body = spriteRenderer.localBounds;
+        float spread = Mathf.Lerp(1.56f, 1.76f, strength);
+        chaosAura.transform.localPosition = new Vector3(body.center.x, body.min.y + body.size.y * .08f, 0f);
+        chaosAura.transform.localScale = new Vector3(body.size.x * spread, body.size.y * 1.6f, 1f);
+        chaosAura.color = tint;
+        chaosAura.gameObject.SetActive(true);
     }
 
     // ---------------------------------------------------------

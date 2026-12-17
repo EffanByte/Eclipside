@@ -15,8 +15,11 @@ public class ItemAcquisitionToast : MonoBehaviour
     private TextMeshProUGUI descriptionText;
     private Coroutine hideRoutine;
     private ItemData currentItem;
+    private int currentStack;
 
-    public static void Show(ItemData item)
+    public static void Show(ItemData item) => Show(item, 0);
+
+    internal static void Show(ItemData item, int stack)
     {
         if (item == null)
         {
@@ -30,7 +33,7 @@ public class ItemAcquisitionToast : MonoBehaviour
             return;
         }
 
-        toast.ShowInternal(item);
+        toast.ShowInternal(item, stack);
     }
 
     private static ItemAcquisitionToast EnsureInstance()
@@ -92,9 +95,10 @@ public class ItemAcquisitionToast : MonoBehaviour
         LocalizationManager.LanguageChanged -= RefreshTexts;
     }
 
-    private void ShowInternal(ItemData item)
+    private void ShowInternal(ItemData item, int stack)
     {
         currentItem = item;
+        currentStack = stack;
         RefreshTexts();
         SetVisible(true);
 
@@ -197,7 +201,8 @@ public class ItemAcquisitionToast : MonoBehaviour
 
         if (nameText != null)
         {
-            nameText.text = currentItem.GetDisplayName();
+            string displayName = currentItem.GetDisplayName();
+            nameText.text = currentStack > 0 ? $"{displayName} ×{currentStack}" : displayName;
         }
 
         if (descriptionText != null)

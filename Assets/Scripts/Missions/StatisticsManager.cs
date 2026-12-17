@@ -16,9 +16,20 @@ public class StatisticsManager : MonoBehaviour
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+            return;
+        }
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
         LoadStats();
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     public void IncrementStat(string key, int amount = 1)
@@ -26,6 +37,7 @@ public class StatisticsManager : MonoBehaviour
         if (!stats.ContainsKey(key)) stats[key] = 0;
         
         stats[key] += amount;
+        if (key == "TOTAL_DEATHS" && amount > 0) hasDiedThisRun = true;
         
         // Fire ONE event containing ALL info
         OnStatChanged?.Invoke(key, stats[key], amount);
@@ -73,6 +85,7 @@ public class StatisticsManager : MonoBehaviour
         // 2. Write Dictionary values back to specific fields
         if (stats.ContainsKey("TOTAL_RUNS")) data.stats.total_runs_started = stats["TOTAL_RUNS"];
         if (stats.ContainsKey("RUNS_COMPLETED")) data.stats.total_runs_completed = stats["RUNS_COMPLETED"];
+        if (stats.ContainsKey("TOTAL_DEATHS")) data.stats.total_deaths = stats["TOTAL_DEATHS"];
         
         if (stats.ContainsKey("KILLS_REGULAR")) data.stats.enemies_killed.regular = stats["KILLS_REGULAR"];
         if (stats.ContainsKey("KILLS_BOSS")) data.stats.enemies_killed.bosses = stats["KILLS_BOSS"];
@@ -81,6 +94,7 @@ public class StatisticsManager : MonoBehaviour
         if (stats.ContainsKey("CHESTS_OPENED")) data.stats.economy.chests_opened = stats["CHESTS_OPENED"];
         if (stats.ContainsKey("RUPEE_SPENT")) data.stats.economy.rupee_spent_in_shops = stats["RUPEE_SPENT"];
         if (stats.ContainsKey("PERFECT_WAVES")) data.stats.gameplay.perfect_waves = stats["PERFECT_WAVES"];
+        if (stats.ContainsKey("PORTALS_OPENED")) data.stats.gameplay.portals_opened = stats["PORTALS_OPENED"];
         // 3. Save
         SaveManager.Save(FILE_NAME, data);
     }

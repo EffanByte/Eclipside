@@ -25,6 +25,7 @@ public class GameDatabase : ScriptableObject
     [Header("Content Registry")]
     public List<WeaponData> allWeapons;
     public List<ConsumableItem> allConsumables;
+    public List<PermanentItem> allPermanentItems = new();
     public List<CharacterData> allCharacters;
     public List<MeteoriteBanner> allGachaBanners;
 
@@ -129,12 +130,14 @@ public class GameDatabase : ScriptableObject
     {
         var subset = allWeapons.Cast<ItemData>().ToList();
         subset.AddRange(allConsumables);
+        subset.AddRange(allPermanentItems);
         return LuckUtility.PickWeightedByRarity(subset, luck, item => item.rarity);
     }
         public ItemData GetRandomItem(ItemRarity rarity)
     {
         var subset = allWeapons.Cast<ItemData>().Where(w => w.rarity == rarity).ToList();
         subset.AddRange(allConsumables.Where(c => c.rarity == rarity));
+        subset.AddRange(allPermanentItems.Where(item => item != null && item.rarity == rarity));
         if (subset.Count == 0) return null;
         return subset[Random.Range(0, subset.Count)];
     }

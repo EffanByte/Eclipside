@@ -15,7 +15,11 @@ public class BiomeData : ScriptableObject
     [Tooltip("Scene to load when this biome becomes active. Leave blank to stay in the current scene.")]
     public string sceneName;
     [Tooltip("How many waves before moving to the next biome")]
-    public int wavesToClear = 10; 
+    public int wavesToClear = 10;
+
+    [Header("Economy")]
+    [Tooltip("Approximate total rupee yield of this environment; the portal payout is 25-35% of this baseline scaled by Reward Tier.")]
+    public int rupeeYieldBaseline = 65;
 
     [Header("Spawning Pools")]
     [Tooltip("Normal enemies for this biome")]

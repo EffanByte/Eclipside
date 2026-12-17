@@ -111,6 +111,46 @@ MonoBehaviour:
     m_Key: items.xp.name
     m_Metadata:
       m_Items: []
+  - m_Id: 82260945510420480
+    m_Key: items.bone_charm.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860992
+    m_Key: items.bone_charm.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860993
+    m_Key: items.dagger_of_madness.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860994
+    m_Key: items.dagger_of_madness.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860995
+    m_Key: items.glass_edge.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945627860996
+    m_Key: items.glass_edge.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249600
+    m_Key: items.stone_carver.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249601
+    m_Key: items.stone_carver.description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249602
+    m_Key: items.void_rune.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82260945636249603
+    m_Key: items.void_rune.description
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

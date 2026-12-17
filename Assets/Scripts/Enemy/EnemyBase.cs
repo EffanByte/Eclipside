@@ -110,6 +110,8 @@ public abstract class EnemyBase : MonoBehaviour
     [Header("Dynamic Buffs (Handled by Auras)")]
     public float outgoingDamageMultiplier = 1.0f;
     public float bonusStatusChance = 0f; // Used to boost burn/freeze chance via Swamp Woman / Colossus
+    [Tooltip("Kill XP override for this enemy; 0 = default static exp reward.")]
+    public float expRewardOverride = 0f;
     
     public bool isAttackReady = true;
     public bool isAttackRoutineRunning = false; 
@@ -269,11 +271,12 @@ public abstract class EnemyBase : MonoBehaviour
         // Debug.Log($"{name} Scaled by {difficultyMultiplier}x. HP: {oldMax} -> {stats.maxHealth}");
     }
 
-    public void ForceStun(float duration)
+    public virtual void ForceStun(float duration)
 {
     // Stop any running attacks
     StopAllCoroutines(); 
     isAttackRoutineRunning = false;
+    isAttackReady = true;
     
     StartCoroutine(KnockbackRoutine(duration)); // Reusing your stun routine
 }
@@ -283,11 +286,13 @@ public abstract class EnemyBase : MonoBehaviour
         if (isInvulnerable) return;
 
         float finalDamage = dmg.amount * statusMgr.DamageTakenMultiplier;
-        currentHealth -= finalDamage;
+        currentHealth -= ModifyIncomingStatusDamage(finalDamage, dmg);
         
         StartCoroutine(statusMgr.FlashSpriteRoutine(dmg.element)); 
         if (currentHealth <= 0f) Die();
     }
+
+    protected virtual float ModifyIncomingStatusDamage(float damage, DamageInfo hit) => damage;
 
     // ---------------------------------------------------------
     // MOVEMENT & CHASING
@@ -430,10 +435,27 @@ public abstract class EnemyBase : MonoBehaviour
     // ---------------------------------------------------------
     // DEATH & LIFECYCLE
     // ---------------------------------------------------------
+    public void SetKillRewards(int rupees, float experience)
+    {
+        stats.rupeeReward = rupees;
+        expRewardOverride = experience;
+    }
+
+#if UNITY_EDITOR
+    internal void DefeatForPortalTest()
+    {
+        if (rb == null || currentState == EnemyState.Dead) return;
+
+        enabled = false;
+        currentHealth = 0f;
+        Die();
+    }
+#endif
+
     protected void Die()
     {
         currentState = EnemyState.Dead;
-        
+
         rb.linearVelocity = Vector2.zero;
         GetComponent<Collider2D>().enabled = false;
 
@@ -441,11 +463,11 @@ public abstract class EnemyBase : MonoBehaviour
         OnDeath();
 
         OnEnemyKilled?.Invoke(this);
-        
+
         if (PlayerController.Instance != null)
         {
             PlayerController.Instance.AddCurrency(CurrencyType.Rupee, stats.rupeeReward);
-            PlayerController.Instance.AddExperience(EnemyStats.expReward);
+            PlayerController.Instance.AddExperience(expRewardOverride > 0f ? expRewardOverride : EnemyStats.expReward);
         }
         Destroy(gameObject);
     }
