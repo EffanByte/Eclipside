@@ -1,6 +1,6 @@
+using System;
 using UnityEngine;
 using System.Collections;
-using System.Collections.Generic;
 
 [RequireComponent(typeof(LineRenderer))] // Ensure LineRenderer exists
 public class BarkGuardian : EnemyBase
@@ -10,10 +10,15 @@ public class BarkGuardian : EnemyBase
     
     // --- LineRenderer Telegraph ---
     private LineRenderer telegraphLine;
-    private int segments = 20; // How smooth the arc is
-    [SerializeField] private float arcAngle = 120f; // 120 degree cone from GDD
-    [SerializeField] private float slamRange = 0.75f;
+    private Material telegraphMaterial;
+    [SerializeField] private float arcAngle = 120f;
+    private const int TelegraphSegments = 20;
+    private const float SlamFrameRate = 16f;
+    // The impact sheet is imported at 42 pixels/unit to match its 42-pixel shockwave radius.
+    private static Sprite[] slamFrames;
     private float currentFacingDirectionX = 1f;
+    private Vector3 slamOrigin;
+    private Vector2 slamDirection;
 
     protected override void Start()
     {
@@ -21,13 +26,14 @@ public class BarkGuardian : EnemyBase
         
         telegraphLine = GetComponent<LineRenderer>();
         telegraphLine.positionCount = 0; // Hide initially
-        telegraphLine.useWorldSpace = false; // Draw relative to the Guardian
+        telegraphLine.useWorldSpace = true;
         telegraphLine.loop = true; // Connect the last point back to the center
         
         // Setup LineRenderer visuals (You can also do this in Inspector)
         telegraphLine.startWidth = 0.05f;
         telegraphLine.endWidth = 0.05f;
-        telegraphLine.material = new Material(Shader.Find("Sprites/Default"));
+        telegraphMaterial = new Material(Shader.Find("Sprites/Default"));
+        telegraphLine.sharedMaterial = telegraphMaterial;
         telegraphLine.startColor = new Color(1f, 0f, 0f, 0.5f); // Semi-transparent Red
         telegraphLine.endColor = new Color(1f, 0f, 0f, 0.5f);
         
@@ -49,7 +55,8 @@ public class BarkGuardian : EnemyBase
 
         if (direction != Vector2.zero)
         {
-            currentFacingDirectionX = direction.x > 0 ? 1f : -1f;
+            if (!Mathf.Approximately(direction.x, 0f))
+                currentFacingDirectionX = Mathf.Sign(direction.x);
 
             if (movementType == MovementType.Flip)
             {
@@ -86,8 +93,14 @@ public class BarkGuardian : EnemyBase
     protected override IEnumerator AttackWindup()
     {
         rb.linearVelocity = Vector2.zero;
-
-        
+        slamOrigin = transform.position;
+        slamDirection = playerTarget != null ? ((Vector2)(playerTarget.position - slamOrigin)).normalized : Vector2.zero;
+        if (slamDirection == Vector2.zero) slamDirection = Vector2.right * currentFacingDirectionX;
+        if (!Mathf.Approximately(slamDirection.x, 0f))
+        {
+            currentFacingDirectionX = Mathf.Sign(slamDirection.x);
+            if (movementType == MovementType.Flip) spriteRenderer.flipX = currentFacingDirectionX < 0f;
+        }
         if (anim != null) anim.SetTrigger("Attack");
 
         // 1. Draw the Telegraph
@@ -102,61 +115,52 @@ public class BarkGuardian : EnemyBase
 
     private void DrawAttackTelegraph()
     {
-        // 1. Determine facing direction (0 degrees is Right, 180 is Left)
-        float baseAngle = currentFacingDirectionX > 0 ? 0f : 180f;
-
-        // 2. We need points for the Origin (0,0), the arc, and back to Origin.
-        // Array size = Center Point + Arc Points
-        telegraphLine.positionCount = segments + 2; 
-
-        // 3. Set Center Point (Origin in local space)
-        telegraphLine.SetPosition(0, Vector3.zero);
-
-        // 4. Calculate Arc Points
-        float halfAngle = arcAngle / 2f;
-        float startAngle = baseAngle - halfAngle;
-        float angleStep = arcAngle / segments;
-        float radius = slamRange; // Use converted world range
-
-        for (int i = 0; i <= segments; i++)
+        telegraphLine.positionCount = TelegraphSegments + 2;
+        telegraphLine.SetPosition(0, slamOrigin);
+        float startAngle = Mathf.Atan2(slamDirection.y, slamDirection.x) - arcAngle * Mathf.Deg2Rad * .5f;
+        float step = arcAngle * Mathf.Deg2Rad / TelegraphSegments;
+        for (int i = 0; i <= TelegraphSegments; i++)
         {
-            // Current angle in radians
-            float currentAngleDeg = startAngle + (angleStep * i);
-            float currentAngleRad = currentAngleDeg * Mathf.Deg2Rad;
-
-            // Calculate X and Y on the circle
-            float x = Mathf.Cos(currentAngleRad) * radius;
-            float y = Mathf.Sin(currentAngleRad) * radius;
-
-            // Set position (Index + 1 because 0 is the center)
-            telegraphLine.SetPosition(i + 1, new Vector3(x, y, 0f));
+            float angle = startAngle + step * i;
+            Vector3 offset = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * stats.attackRange;
+            telegraphLine.SetPosition(i + 1, slamOrigin + offset);
         }
     }
 
     protected override void ExecuteAttack()
     {
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, stats.attackRange);
-
-        // For precise arc detection, use the same math as the telegraph
-        Vector2 facingDir = currentFacingDirectionX > 0 ? Vector2.right : Vector2.left;
-
-        foreach (var hit in hits)
+        if (currentState != EnemyState.Attacking) return;
+        if (slamFrames == null)
         {
-            if (hit.CompareTag("Player"))
-            {
-                Vector2 dirToPlayer = (hit.transform.position - transform.position).normalized;
-                
-                // If the angle between facing direction and player is within half our arc
-                if (Vector2.Angle(facingDir, dirToPlayer) <= (arcAngle / 2f)) 
-                {
-                    PerformAttack(hit.gameObject);
-                }
-            }
+            slamFrames = Resources.LoadAll<Sprite>("VFX/BarkGuardianSlam");
+            Array.Sort(slamFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
         }
+        var impact = SpriteBurst.Play("Bark Guardian Slam", slamFrames, SlamFrameRate, slamOrigin,
+            stats.attackRange, spriteRenderer, Color.white);
+        if (impact != null)
+            impact.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(slamDirection.y, slamDirection.x) * Mathf.Rad2Deg);
+
+        if (playerTarget == null) return;
+        Vector2 offset = playerTarget.position - slamOrigin;
+        if (offset.sqrMagnitude <= stats.attackRange * stats.attackRange &&
+            Vector2.Angle(slamDirection, offset) <= arcAngle * .5f)
+            PerformAttack(playerTarget.gameObject);
     }
 
     protected override IEnumerator AttackRecovery()
     {
         yield return new WaitForSeconds(0.2f);
+        if (currentState == EnemyState.Attacking) ChangeState(EnemyState.Chasing);
+    }
+
+    public override void ForceStun(float duration)
+    {
+        if (telegraphLine != null) telegraphLine.positionCount = 0;
+        base.ForceStun(duration);
+    }
+
+    private void OnDestroy()
+    {
+        if (telegraphMaterial != null) Destroy(telegraphMaterial);
     }
 }
