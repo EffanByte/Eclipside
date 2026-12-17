@@ -7,9 +7,10 @@ public class MenuSunFireParticles : MonoBehaviour
     [SerializeField] private bool configureCanvasForParticles = true;
     [SerializeField] private bool enableMeteorShower = false;
     [SerializeField] private Camera targetCamera;
-    [SerializeField] private Vector2 sunViewportPosition = new Vector2(0.5f, 0.78f);
+    [SerializeField] private Vector2 sunArtworkCenter = new Vector2(0.512f, 0.769f);
     [SerializeField] private Vector2 meteorViewportPosition = new Vector2(0.88f, 1.04f);
-    [SerializeField] private float sunWorldRadius = 1.45f;
+    [SerializeField] private float sunRadiusFractionOfWidth = 0.098f;
+    private Image background;
     [SerializeField] private float particleLayerZ = 0f;
     [SerializeField] private int sortingOrder = 6;
     [SerializeField] private ParticleSystem fireParticles;
@@ -20,6 +21,7 @@ public class MenuSunFireParticles : MonoBehaviour
 
     private void OnEnable()
     {
+        background = GetComponent<Image>();
         RefreshParticles();
     }
 
@@ -193,36 +195,35 @@ public class MenuSunFireParticles : MonoBehaviour
         ParticleSystem.MainModule main = fireParticles.main;
         main.loop = true;
         main.playOnAwake = true;
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
         main.maxParticles = 260;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 1.25f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.18f, 0.48f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.105f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.28f, 0.64f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.034f);
         main.startRotation = new ParticleSystem.MinMaxCurve(-0.45f, 0.45f);
-        main.gravityModifier = -0.035f;
+        main.gravityModifier = 0f;
         main.startColor = new ParticleSystem.MinMaxGradient(
-            new Color(1f, 0.56f, 0.18f, 0.70f),
-            new Color(0.74f, 0.12f, 0.04f, 0.42f));
+            new Color(1f, 0.90f, 0.65f, 0.96f),
+            new Color(1f, 0.56f, 0.24f, 0.85f));
 
         ParticleSystem.EmissionModule emission = fireParticles.emission;
         emission.enabled = true;
-        emission.rateOverTime = 34f;
+        emission.rateOverTime = 68f;
 
         ParticleSystem.ShapeModule shape = fireParticles.shape;
         shape.enabled = true;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = sunWorldRadius;
+        shape.radius = 1f;
         shape.radiusThickness = 0f;
         shape.arc = 360f;
-        shape.randomDirectionAmount = 0.62f;
-        shape.sphericalDirectionAmount = 0.75f;
+        shape.arcMode = ParticleSystemShapeMultiModeValue.Random;
+        shape.randomDirectionAmount = 0f;
+        // On the rim, the direction away from the shape origin is its outward normal.
+        shape.sphericalDirectionAmount = 1f;
 
         ParticleSystem.VelocityOverLifetimeModule velocity = fireParticles.velocityOverLifetime;
-        velocity.enabled = true;
-        velocity.space = ParticleSystemSimulationSpace.World;
-        velocity.x = new ParticleSystem.MinMaxCurve(-0.11f, 0.11f);
-        velocity.y = new ParticleSystem.MinMaxCurve(0.06f, 0.26f);
-        velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+        velocity.enabled = false;
 
         ParticleSystem.ColorOverLifetimeModule color = fireParticles.colorOverLifetime;
         color.enabled = true;
@@ -237,8 +238,8 @@ public class MenuSunFireParticles : MonoBehaviour
             new[]
             {
                 new GradientAlphaKey(0f, 0f),
-                new GradientAlphaKey(0.78f, 0.16f),
-                new GradientAlphaKey(0.22f, 0.68f),
+                new GradientAlphaKey(0.95f, 0.16f),
+                new GradientAlphaKey(0.52f, 0.68f),
                 new GradientAlphaKey(0f, 1f)
             });
         color.color = gradient;
@@ -454,10 +455,20 @@ public class MenuSunFireParticles : MonoBehaviour
             return;
         }
 
-        Vector3 worldPosition = targetCamera.ViewportToWorldPoint(new Vector3(sunViewportPosition.x, sunViewportPosition.y, Mathf.Abs(targetCamera.transform.position.z - particleLayerZ)));
-        worldPosition.z = particleLayerZ;
-        fireParticles.transform.position = worldPosition;
-        fireParticles.transform.localScale = Vector3.one;
+        // The background Image preserves aspect. Map the artwork into its fitted
+        // viewport rectangle so pillarboxing and letterboxing move the rim with it.
+        float artworkAspect = background != null && background.sprite != null
+            ? background.sprite.rect.width / background.sprite.rect.height
+            : 16f / 9f;
+        Vector2 fitted = new Vector2(Mathf.Min(1f, artworkAspect / targetCamera.aspect),
+            Mathf.Min(1f, targetCamera.aspect / artworkAspect));
+        Vector2 center = Vector2.one * 0.5f + Vector2.Scale(sunArtworkCenter - Vector2.one * 0.5f, fitted);
+        float depth = Mathf.Abs(targetCamera.transform.position.z - particleLayerZ);
+        Vector3 origin = targetCamera.ViewportToWorldPoint(new Vector3(center.x, center.y, depth));
+        Vector3 rim = targetCamera.ViewportToWorldPoint(new Vector3(center.x + fitted.x * sunRadiusFractionOfWidth, center.y, depth));
+        fireParticles.transform.position = origin;
+        fireParticles.transform.localRotation = Quaternion.identity;
+        fireParticles.transform.localScale = Vector3.one * Vector3.Distance(origin, rim);
     }
 
     private void PositionMeteorParticleSystem()

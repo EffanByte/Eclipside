@@ -1445,13 +1445,19 @@ public class MainMenu : MonoBehaviour
     private void EnsureMenuSunFireParticles()
     {   
 
+        if (modernMenuRoot == null) return;
         menuSunFireParticles = modernMenuRoot.GetComponent<MenuSunFireParticles>();
         if (menuSunFireParticles == null)
         {
             menuSunFireParticles = modernMenuRoot.AddComponent<MenuSunFireParticles>();
         }
 
-        menuSunFireParticles.enabled = true;
+        menuSunFireParticles.enabled = enableSunFireParticles;
+        if (!enableSunFireParticles)
+        {
+            menuSunFireParticles.SetParticlesVisible(false);
+            return;
+        }
         menuSunFireParticles.RefreshParticles();
         RefreshLandingEffectsVisibility();
     }
@@ -1469,7 +1475,7 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
-        menuSunFireParticles.SetParticlesVisible(!IsAnyMenuPanelOpen());
+        menuSunFireParticles.SetParticlesVisible(enableSunFireParticles && !IsAnyMenuPanelOpen());
     }
 
     private bool IsAnyMenuPanelOpen()
