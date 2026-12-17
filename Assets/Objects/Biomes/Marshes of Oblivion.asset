@@ -16,5 +16,11 @@ MonoBehaviour:
   tileTint: {r: 1, g: 0.8676881, b: 0.16666657, a: 1}
   sceneName: 
   wavesToClear: 10
-  commonEnemies: []
-  bossPool: []
+  commonEnemies:
+  - {fileID: 4713953234962713980, guid: 185a8e04f42a2304dbc793efbe3c8b7e, type: 3}
+  - {fileID: 4461201221454927553, guid: f4a110f310d3f0241bb8c9202ddb530b, type: 3}
+  - {fileID: 5882869691738855447, guid: cc724e5d207af3341be60fbb7ae30240, type: 3}
+  - {fileID: 7077976283764841381, guid: 5cb27eb06faa72844b97a1f3d1f199ba, type: 3}
+  - {fileID: 4128720290799665685, guid: f92f3e5dc0a4a9d448692c921d347ade, type: 3}
+  bossPool:
+  - {fileID: 5498921702519531301, guid: 62ea899adcd942843b3b76f7d4fe4ece, type: 3}

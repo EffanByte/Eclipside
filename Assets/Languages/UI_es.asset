@@ -615,6 +615,139 @@ MonoBehaviour:
     m_Localized: Ranura 3
     m_Metadata:
       m_Items: []
+  - m_Id: 82380930295615488
+    m_Localized: El Portal tiene hambre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638912
+    m_Localized: "Ofrece tu Residuo del Caos. Promete m\xE1s, cosecha mayores recompensas...
+      y enfrenta a un guardi\xE1n m\xE1s duro."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638913
+    m_Localized: TU RESIDUO DEL CAOS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638914
+    m_Localized: "Deuda de exceso +{0} (solo guardi\xE1n)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638915
+    m_Localized: CR de Recompensa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638916
+    m_Localized: "CR Absorbido (solo guardi\xE1n)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638917
+    m_Localized: "Deuda de Exceso (solo guardi\xE1n)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638918
+    m_Localized: "Poder del Guardi\xE1n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638919
+    m_Localized: Nivel de Recompensa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638920
+    m_Localized: "Nivel del Guardi\xE1n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638921
+    m_Localized: "Cofre M\xEDtico"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638922
+    m_Localized: Mult. de Rupias
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638923
+    m_Localized: "El Absorbo y la Deuda de Exceso endurecen al guardi\xE1n pero jam\xE1s
+      mejoran las recompensas. El guardi\xE1n nunca supera tu Nivel de Recompensa
+      + 1."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638924
+    m_Localized: "Desafiar al Guardi\xE1n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638925
+    m_Localized: "Todav\xEDa no"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638926
+    m_Localized: APUESTA TOTAL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833216
+    m_Localized: Cautelosa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833217
+    m_Localized: "Est\xE1ndar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833218
+    m_Localized: Audaz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833219
+    m_Localized: PORTAL {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833220
+    m_Localized: Encendiendo...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833221
+    m_Localized: "Necesitas {0} Llaves para activar la probabilidad del Cofre M\xEDtico."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833222
+    m_Localized: "Abrir Cofre M\xEDtico"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86641597206843392
+    m_Localized: Residuo del caos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86641597328478208
+    m_Localized: "+{0} Solo guardi\xE1n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821641060352
+    m_Localized: "Imbuido de caos \xB7 +{0} RC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821733335040
+    m_Localized: +{0}% a este atributo.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821733335041
+    m_Localized: "+{0} PV m\xE1ximos y una curaci\xF3n equivalente."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527632707584
+    m_Localized: "Duraci\xF3n de la partida"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148096
+    m_Localized: "R\xE1pida\n3 biomas"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148097
+    m_Localized: 'Normal
+
+      6 biomas'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148098
+    m_Localized: Volver
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

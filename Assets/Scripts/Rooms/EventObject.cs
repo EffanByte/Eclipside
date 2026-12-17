@@ -6,7 +6,7 @@ public abstract class EventObject : MonoBehaviour, IInteractable
     [SerializeField] protected bool oneTimeUse = true;
     protected bool isUsed = false;
 
-    public void Interact(PlayerController player)
+    public virtual void Interact(PlayerController player)
     {
         if (isUsed && oneTimeUse) return;
         
@@ -23,7 +23,7 @@ public abstract class EventObject : MonoBehaviour, IInteractable
         }
     }
 
-    public string GetInteractionPrompt()
+    public virtual string GetInteractionPrompt()
     {
         return "yup";
     }

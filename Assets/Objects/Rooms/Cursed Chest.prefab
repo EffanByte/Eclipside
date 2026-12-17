@@ -81,7 +81,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -1
   m_MaskInteraction: 0
   m_Sprite: {fileID: -5506166964306860775, guid: fc6f3840e082b854a81bf4053a9118cb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -153,3 +153,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CursedChest
   oneTimeUse: 1
   openVisual: {fileID: 3867480421349359556, guid: fc6f3840e082b854a81bf4053a9118cb, type: 3}
+  lootPedestalPrefab: {fileID: 3320015894038490225, guid: 4d88f7b615a17de4c9c1d223d0db5a17, type: 3}
+  mimicPrefab: {fileID: 8541132383473138626, guid: fecd465bd15b412aa0acccf74dee3eaa, type: 3}

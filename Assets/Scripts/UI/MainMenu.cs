@@ -170,6 +170,7 @@ public class MainMenu : MonoBehaviour
     private TMP_FontAsset fallbackTmpFont;
     private Font fallbackFont;
     private string pendingCharacterSelectionId;
+    private bool loadingRun;
     private int selectedGachaBannerIndex;
     private bool authSignUpMode;
     private bool achievementPanelStyled;
@@ -942,7 +943,8 @@ public class MainMenu : MonoBehaviour
 
     public void OnStartRunFromCharacterSelectPressed()
     {
-        Time.timeScale = 1f;
+        if (loadingRun) return;
+
         EnsurePendingLandingCharacterSelection();
         if (string.IsNullOrWhiteSpace(pendingCharacterSelectionId))
         {
@@ -950,12 +952,21 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
+        RunModeSelectionUI.Show(StartSelectedRun);
+    }
+
+    private void StartSelectedRun(RunMode mode)
+    {
+        if (loadingRun) return;
+        loadingRun = true;
+        Time.timeScale = 1f;
+
         SaveFile_Profile profile = SaveManager.Profile;
         EnsureDefaultCharacterUnlocked(profile);
         profile.characters.equipped_character_id = pendingCharacterSelectionId;
         SaveManager.SaveProfile();
 
-        RunSceneTransitionState.BeginNewRun();
+        RunSceneTransitionState.BeginNewRun(mode);
         SceneManager.LoadScene(gameplaySceneName);
     }
 
@@ -1445,13 +1456,19 @@ public class MainMenu : MonoBehaviour
     private void EnsureMenuSunFireParticles()
     {   
 
+        if (modernMenuRoot == null) return;
         menuSunFireParticles = modernMenuRoot.GetComponent<MenuSunFireParticles>();
         if (menuSunFireParticles == null)
         {
             menuSunFireParticles = modernMenuRoot.AddComponent<MenuSunFireParticles>();
         }
 
-        menuSunFireParticles.enabled = true;
+        menuSunFireParticles.enabled = enableSunFireParticles;
+        if (!enableSunFireParticles)
+        {
+            menuSunFireParticles.SetParticlesVisible(false);
+            return;
+        }
         menuSunFireParticles.RefreshParticles();
         RefreshLandingEffectsVisibility();
     }
@@ -1469,7 +1486,7 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
-        menuSunFireParticles.SetParticlesVisible(!IsAnyMenuPanelOpen());
+        menuSunFireParticles.SetParticlesVisible(enableSunFireParticles && !IsAnyMenuPanelOpen());
     }
 
     private bool IsAnyMenuPanelOpen()
@@ -4841,9 +4858,10 @@ public class MainMenu : MonoBehaviour
             return null;
         }
 
-        if (character.inGameSprite != null)
+        Sprite previewSprite = character.PreviewSprite;
+        if (previewSprite != null)
         {
-            return character.inGameSprite;
+            return previewSprite;
         }
 
         CacheDefaultCharacterPreviewSprite(characterPreviewImage);
@@ -5042,6 +5060,7 @@ public class MainMenu : MonoBehaviour
             menuCharacterPreviewImage.sprite = previewSprite;
             menuCharacterPreviewImage.enabled = previewSprite != null;
             menuCharacterPreviewImage.color = previewSprite != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+            menuCharacterPreviewImage.preserveAspect = true;
         }
 
         List<CharacterData> selectableCharacters = GetSelectableLandingCharacters();

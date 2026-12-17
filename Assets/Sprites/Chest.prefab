@@ -81,7 +81,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -1
   m_MaskInteraction: 0
   m_Sprite: {fileID: -1425281147272944058, guid: fc6f3840e082b854a81bf4053a9118cb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -157,6 +157,10 @@ MonoBehaviour:
   consumablePool:
   - {fileID: 11400000, guid: 0cbea1433faaeee4dba5db5bf2b72409, type: 2}
   - {fileID: 11400000, guid: a2082bca14831f3458014051b0bb712b, type: 2}
+  - {fileID: 11400000, guid: 1d439417e51e470f9a29c40e2cb0ba9a, type: 2}
+  - {fileID: 11400000, guid: d75ed8d0784f494a81a90d05af0898ac, type: 2}
+  - {fileID: 11400000, guid: 0017012742d64b109d27f5ff075e9e48, type: 2}
+  - {fileID: 11400000, guid: 1699f18cff2a4a08b33734586d13f11a, type: 2}
   keyItem: {fileID: 11400000, guid: 930bc78d3a2bb844591eaf29a4f6554d, type: 2}
   lootPedestalPrefab: {fileID: 3320015894038490225, guid: 4d88f7b615a17de4c9c1d223d0db5a17, type: 3}
   disappearTime: 20

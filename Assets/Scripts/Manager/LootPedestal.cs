@@ -44,7 +44,15 @@ public class LootPedestal : MonoBehaviour, IInteractable
 
     public void Interact(PlayerController player)
     {
-        if (isCollected || content == null) return;
+        if (isCollected || content == null || player == null) return;
+
+        if (content is PermanentItem permanentItem)
+        {
+            isCollected = true;
+            if (player.TryAcquirePermanentItem(permanentItem)) Destroy(gameObject);
+            else isCollected = false;
+            return;
+        }
 
         bool collected = false;
 

@@ -16,7 +16,7 @@ MonoBehaviour:
   characterName: Eryndor
   lore: 
   rarity: 0
-  portrait: {fileID: 0}
+  portrait: {fileID: 21300000, guid: 4d166e5bd9f280846ad6f72831d7b07d, type: 3}
   inGameSprite: {fileID: 0}
   animatorOverride: {fileID: 0}
   maxHealth: 50

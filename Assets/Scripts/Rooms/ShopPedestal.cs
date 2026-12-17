@@ -145,6 +145,7 @@ public class ShopPedestal : MonoBehaviour, IInteractable
     {
         if (isSoldOut) return "";
         int price = ShopManager.Instance.GetItemPrice(currentItem);
+        if (currentItem is PermanentItem) return $"Buy {currentItem.GetDisplayName()} · {price} R";
         return $"Buy {price} R";
     }
 }

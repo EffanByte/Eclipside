@@ -11,6 +11,7 @@ public class PlayerSpriteAnimationControllerEditor : Editor
     private SerializedProperty hideLegacyRigRenderersProperty;
     private SerializedProperty idleSpriteProperty;
     private SerializedProperty movementSpritesProperty;
+    private SerializedProperty showWeaponVisualProperty;
     private SerializedProperty weaponAnchorNameProperty;
     private SerializedProperty weaponVisualNameProperty;
     private SerializedProperty weaponVisualLocalPositionProperty;
@@ -30,6 +31,7 @@ public class PlayerSpriteAnimationControllerEditor : Editor
         hideLegacyRigRenderersProperty = serializedObject.FindProperty("hideLegacyRigRenderers");
         idleSpriteProperty = serializedObject.FindProperty("idleSprite");
         movementSpritesProperty = serializedObject.FindProperty("movementSprites");
+        showWeaponVisualProperty = serializedObject.FindProperty("showWeaponVisual");
         weaponAnchorNameProperty = serializedObject.FindProperty("weaponAnchorName");
         weaponVisualNameProperty = serializedObject.FindProperty("weaponVisualName");
         weaponVisualLocalPositionProperty = serializedObject.FindProperty("weaponVisualLocalPosition");
@@ -52,6 +54,7 @@ public class PlayerSpriteAnimationControllerEditor : Editor
         EditorGUILayout.PropertyField(hideLegacyRigRenderersProperty);
         EditorGUILayout.PropertyField(idleSpriteProperty);
         EditorGUILayout.PropertyField(movementSpritesProperty, true);
+        EditorGUILayout.PropertyField(showWeaponVisualProperty);
         EditorGUILayout.PropertyField(weaponAnchorNameProperty);
         EditorGUILayout.PropertyField(weaponVisualNameProperty);
         EditorGUILayout.PropertyField(weaponVisualLocalPositionProperty);

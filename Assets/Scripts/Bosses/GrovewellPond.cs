@@ -36,7 +36,7 @@ public class GrovewellPond : MonoBehaviour
         // Heal tick loop
         while (true)
         {
-            if (isSylvaraInside && owner != null && owner.currentState != EnemyState.Dead)
+            if (isSylvaraInside && owner != null && owner.currentState != EnemyState.Dead && !owner.HasFireStatus())
             {
                 // Healing does not exceed max health
                 if (owner.GetCurrentHealth() < owner.GetMaxHealth())
@@ -52,14 +52,6 @@ public class GrovewellPond : MonoBehaviour
             }
             yield return new WaitForSeconds(1.0f);
         }
-    }
-
-    // Called by Sylvara when hit by Fire
-    public void BurnAway()
-    {
-        StopAllCoroutines();
-        // Optional: Burn VFX here
-        Destroy(gameObject);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)

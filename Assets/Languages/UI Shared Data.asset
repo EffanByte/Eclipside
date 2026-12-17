@@ -607,6 +607,134 @@ MonoBehaviour:
     m_Key: controls.item3
     m_Metadata:
       m_Items: []
+  - m_Id: 82380930295615488
+    m_Key: portal.offer.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638912
+    m_Key: portal.offer.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638913
+    m_Key: portal.offer.total_cr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638914
+    m_Key: portal.offer.debt_note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638915
+    m_Key: portal.offer.reward_cr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638916
+    m_Key: portal.offer.siphon_cr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638917
+    m_Key: portal.offer.debt_cr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638918
+    m_Key: portal.offer.boss_power
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638919
+    m_Key: portal.offer.reward_tier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638920
+    m_Key: portal.offer.guardian_tier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638921
+    m_Key: portal.offer.chest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638922
+    m_Key: portal.offer.rupee_mult
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638923
+    m_Key: portal.offer.warning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638924
+    m_Key: portal.offer.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638925
+    m_Key: portal.offer.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930425638926
+    m_Key: portal.offer.all_in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833216
+    m_Key: portal.offer.name_25
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833217
+    m_Key: portal.offer.name_60
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833218
+    m_Key: portal.offer.name_100
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833219
+    m_Key: portal.offer.portal_tag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833220
+    m_Key: portal.igniting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833221
+    m_Key: portal.chest.need_keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82380930429833222
+    m_Key: portal.chest.mythic_prompt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86641597206843392
+    m_Key: hud.chaos_residue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86641597328478208
+    m_Key: hud.chaos_overflow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821641060352
+    m_Key: levelup.chaos.label
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821733335040
+    m_Key: levelup.chaos.stat_gain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86827821733335041
+    m_Key: levelup.health_gain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527632707584
+    m_Key: run.mode.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148096
+    m_Key: run.mode.quick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148097
+    m_Key: run.mode.normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86834527750148098
+    m_Key: run.mode.back
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

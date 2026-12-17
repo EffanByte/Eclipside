@@ -16,7 +16,7 @@ MonoBehaviour:
   characterName: Draven
   lore: 
   rarity: 1
-  portrait: {fileID: 0}
+  portrait: {fileID: 21300000, guid: 3956f0efd37b4cc4097a7acf1605a871, type: 3}
   inGameSprite: {fileID: 0}
   animatorOverride: {fileID: 0}
   maxHealth: 60

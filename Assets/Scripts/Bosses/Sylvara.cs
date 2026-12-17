@@ -10,39 +10,104 @@ public class Sylvara : BossBase
     [Header("Grovewell Pond (Sustain)")]
     [SerializeField] private GameObject pondPrefab;
     [SerializeField] private float pondCastTime = 1.0f;
-    [SerializeField] private float pondCooldown = 15.0f;
-    
+
     [Header("Call of the Web (Summons)")]
     [SerializeField] private GameObject aracnolaPrefab;
     [SerializeField] private int maxAracnolas = 4;
-    [SerializeField] private float phaseOneHpThreshold = 0.7f; // 70%
-    [SerializeField] private float phaseTwoHpThreshold = 0.4f; // 40%
+    [SerializeField] private float phaseOneHpThreshold = 0.7f;
+    [SerializeField] private float phaseTwoHpThreshold = 0.4f;
 
     // --- Internal State ---
     private GrovewellPond activePond;
     private float lastPondTime = -999f;
     private List<EnemyBase> livingSpiders = new List<EnemyBase>();
     private Vector2 lockedAttackDirection;
-    
+    private SylvaraTierPreset tierPreset;
+    private int vineLanceCastIndex;
+
     private const float TILE = 0.3f;
 
     private void Awake()
     {
-        bossName = "Sylvara, Spirit of the Grove";
+        if (string.IsNullOrWhiteSpace(bossName)) bossName = "Sylvara, Spirit of the Grove";
         stats = new EnemyStats();
-        
+
         stats.maxHealth = isElite ? 220f : 160f;
-        stats.contactDamage = isElite ? 10f : 7.5f; 
-        stats.damage = isElite ? 15f : 10f;         
+        stats.contactDamage = isElite ? 10f : 7.5f;
+        stats.damage = isElite ? 15f : 10f;
         stats.moveSpeed = isElite ? 2.8f : 2.6f;
-        
-        stats.attackCooldown = 2.0f; 
+
+        stats.attackCooldown = 3.2f;
         stats.preferredRangeMin = 4f * TILE;
         stats.preferredRangeMax = 7f * TILE;
-        stats.attackRange = 8f * TILE; 
+        stats.attackRange = 8f * TILE;
         stats.aggroRadius = 15f * TILE;
 
         stats.moveSpeed *= TILE;
+
+        if (tierPreset == null)
+        {
+            tierPreset = new SylvaraTierPreset();
+        }
+    }
+
+    // ---------------------------------------------------------
+    // CHAOS RESIDUE TIER (CR presets set the baseline; Boss Bible
+    // phases escalate on top, clamped to CR floors and locks)
+    // ---------------------------------------------------------
+    public override void ApplyBossTier(int tier)
+    {
+        base.ApplyBossTier(tier);
+
+        ChaosResidueConfig config = ChaosResidueManager.Instance != null ? ChaosResidueManager.Instance.Config : null;
+        tierPreset = config != null ? config.GetSylvaraPreset(currentBossTier) : new SylvaraTierPreset();
+        ApplyCadence();
+    }
+
+    private void ApplyCadence()
+    {
+        stats.attackCooldown = EffectiveVineLanceCooldown;
+    }
+
+    private float EffectiveVineLanceCooldown
+    {
+        get
+        {
+            float baseline = tierPreset != null ? tierPreset.vineLanceCooldown : 3.2f;
+            float phaseDelta = currentPhase >= 2 ? 0.4f : 0f;
+            return Mathf.Max(2.8f, baseline - phaseDelta);
+        }
+    }
+
+    private float EffectivePondCooldown
+    {
+        get
+        {
+            float baseline = tierPreset != null ? tierPreset.pondCooldown : 14f;
+            float phaseDelta = currentPhase >= 2 ? 2f : 0f;
+            return Mathf.Max(12f, baseline - phaseDelta);
+        }
+    }
+
+    private int WebSpawnCount => tierPreset != null ? tierPreset.webSpawnCount : 2;
+
+    private int DoubleLineEveryNth
+    {
+        get
+        {
+            int tierEveryNth = tierPreset != null ? tierPreset.doubleLineEveryNthCast : 0;
+            int phaseEveryNth = currentPhase >= 3 ? 3 : 0;
+
+            if (tierEveryNth == 0 && phaseEveryNth == 0) return 0;
+            if (tierEveryNth == 0) return phaseEveryNth;
+            if (phaseEveryNth == 0) return tierEveryNth;
+            return Mathf.Min(tierEveryNth, phaseEveryNth);
+        }
+    }
+
+    public bool HasFireStatus()
+    {
+        return statusMgr != null && statusMgr.HasStatus(StatusType.Burn);
     }
 
     // ---------------------------------------------------------
@@ -55,27 +120,29 @@ public class Sylvara : BossBase
         if (currentPhase == 1 && hpPercentage <= phaseOneHpThreshold)
         {
             currentPhase = 2;
-            SpawnAracnolas();
+            ApplyCadence();
+            SpawnAracnolas(WebSpawnCount);
         }
         else if (currentPhase == 2 && hpPercentage <= phaseTwoHpThreshold)
         {
             currentPhase = 3;
-            SpawnAracnolas();
+            ApplyCadence();
+            SpawnAracnolas(WebSpawnCount);
         }
     }
 
-    private void SpawnAracnolas()
+    private void SpawnAracnolas(int count)
     {
         if (aracnolaPrefab == null) return;
 
         livingSpiders.RemoveAll(s => s == null || s.currentState == EnemyState.Dead);
-        int amountToSpawn = maxAracnolas - livingSpiders.Count;
+        int amountToSpawn = Mathf.Min(count, maxAracnolas - livingSpiders.Count);
 
         for (int i = 0; i < amountToSpawn; i++)
         {
             Vector2 randomDir = Random.insideUnitCircle.normalized;
             Vector3 spawnPos = transform.position + (Vector3)(randomDir * (8f * TILE));
-            
+
             GameObject spider = Instantiate(aracnolaPrefab, spawnPos, Quaternion.identity);
             livingSpiders.Add(spider.GetComponent<EnemyBase>());
         }
@@ -88,7 +155,7 @@ public class Sylvara : BossBase
     protected override string ChooseNextAttack(float distanceToPlayer)
     {
         // AI Priority 1: If injured and pond is off cooldown -> Cast Pond
-        if (currentHealth < stats.maxHealth && activePond == null && Time.time >= lastPondTime + pondCooldown)
+        if (currentHealth < stats.maxHealth && activePond == null && Time.time >= lastPondTime + EffectivePondCooldown)
         {
             return "CastPond";
         }
@@ -117,13 +184,13 @@ public class Sylvara : BossBase
 
         if (attackName == "VineLance")
         {
-            if (anim != null) anim.SetTrigger("Attack"); 
-            yield return new WaitForSeconds(0.75f); // 0.75s Telegraph
+            if (anim != null) anim.SetTrigger("Attack");
+            yield return new WaitForSeconds(0.75f); // 0.75s Telegraph (locked)
         }
         else if (attackName == "CastPond")
         {
-            if (anim != null) anim.SetTrigger("Cast"); 
-            yield return new WaitForSeconds(pondCastTime); // 1.0s Cast
+            if (anim != null) anim.SetTrigger("Cast");
+            yield return new WaitForSeconds(pondCastTime); // 1.0s Cast (locked)
         }
     }
 
@@ -131,19 +198,27 @@ public class Sylvara : BossBase
     {
         if (attackName == "VineLance")
         {
-            Vector2 center = (Vector2)transform.position + (lockedAttackDirection * (vineLanceHitboxSize.y * TILE) / 2f);
-            Vector2 size = new Vector2(vineLanceHitboxSize.x * TILE, vineLanceHitboxSize.y * TILE);
+            vineLanceCastIndex++;
+
+            float lengthTiles = vineLanceHitboxSize.y * TILE;
+            float widthTiles = vineLanceHitboxSize.x * TILE;
             float angle = Mathf.Atan2(lockedAttackDirection.y, lockedAttackDirection.x) * Mathf.Rad2Deg;
+            Vector2 perpendicular = new Vector2(-lockedAttackDirection.y, lockedAttackDirection.x);
 
-            Collider2D[] hits = Physics2D.OverlapBoxAll(center, size, angle - 90f, LayerMask.GetMask("Player"));
+            int doubleLineEveryNth = DoubleLineEveryNth;
+            bool useDoubleLine = doubleLineEveryNth > 0 && vineLanceCastIndex % doubleLineEveryNth == 0;
 
-            foreach (var hit in hits)
+            if (useDoubleLine)
             {
-                if (hit.CompareTag("Player"))
-                {
-                    PerformAttack(hit.gameObject);
-                    hit.GetComponent<PlayerController>()?.TryAddStatus(StatusType.Freeze);
-                }
+                Vector2 firstCenter = (Vector2)transform.position + lockedAttackDirection * (lengthTiles / 2f) + perpendicular * 0.6f;
+                Vector2 secondCenter = (Vector2)transform.position + lockedAttackDirection * (lengthTiles / 2f) - perpendicular * 0.6f;
+                CastVineLance(firstCenter, widthTiles, lengthTiles, angle);
+                CastVineLance(secondCenter, widthTiles, lengthTiles, angle);
+            }
+            else
+            {
+                Vector2 center = (Vector2)transform.position + lockedAttackDirection * (lengthTiles / 2f);
+                CastVineLance(center, widthTiles, lengthTiles, angle);
             }
         }
         else if (attackName == "CastPond")
@@ -158,24 +233,24 @@ public class Sylvara : BossBase
         }
     }
 
-    protected override IEnumerator BossAttackRecovery(string attackName)
+    private void CastVineLance(Vector2 center, float width, float length, float angle)
     {
-        yield return null; // Immediately starts attackCooldown (2.0s)
-    }
+        Vector2 size = new Vector2(width, length);
+        Collider2D[] hits = Physics2D.OverlapBoxAll(center, size, angle - 90f, LayerMask.GetMask("Player"));
 
-    // ---------------------------------------------------------
-    // WEAKNESS LOGIC
-    // ---------------------------------------------------------
-    public override void ReceiveDamage(DamageInfo dmg)
-    {
-        base.ReceiveDamage(dmg);
-
-        // Weakness: Fire attacks burn away her healing vines
-        if (dmg.element == DamageElement.Fire && activePond != null)
+        foreach (var hit in hits)
         {
-            activePond.BurnAway();
-            activePond = null;
-            Debug.Log("<color=orange>[Sylvara] Grovewell Pond burned away!</color>");
+            if (hit.CompareTag("Player"))
+            {
+                PerformAttack(hit.gameObject);
+            }
         }
     }
+
+    protected override IEnumerator BossAttackRecovery(string attackName)
+    {
+        yield return null; // Immediately resumes the attack cooldown
+    }
+
+    // Weakness: fire on Sylvara suppresses pond healing (handled inside GrovewellPond)
 }

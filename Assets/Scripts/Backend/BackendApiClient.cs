@@ -505,10 +505,11 @@ public static class BackendApiClient
         {
             playerId = GetOrCreatePlayerId(),
             bannerId = bannerId,
-            pullCount = pullCount
+            pullCount = pullCount,
+            requestId = Guid.NewGuid().ToString("N")
         };
 
-        yield return PostJson("/gacha/pull", request, onSuccess, onError);
+        yield return PostJson("/gacha/pull", request, onSuccess, onError, retryConnectionFailure: true);
     }
 
     private static IEnumerator GetJson<T>(string relativePath, Action<T> onSuccess, Action<string> onError) where T : class
@@ -522,27 +523,44 @@ public static class BackendApiClient
         }
     }
 
-    private static IEnumerator PostJson<TRequest, TResponse>(string relativePath, TRequest payload, Action<TResponse> onSuccess, Action<string> onError) where TResponse : class
+    private static IEnumerator PostJson<TRequest, TResponse>(string relativePath, TRequest payload,
+        Action<TResponse> onSuccess, Action<string> onError, bool retryConnectionFailure = false) where TResponse : class
     {
-        string json = JsonUtility.ToJson(payload);
-        byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
+        byte[] bodyRaw = Encoding.UTF8.GetBytes(JsonUtility.ToJson(payload));
+        string url = BaseUrl + relativePath;
+        string idToken = GetFirebaseIdToken();
+        int attempts = retryConnectionFailure ? 2 : 1;
 
-        using (var request = new UnityWebRequest(BaseUrl + relativePath, UnityWebRequest.kHttpVerbPOST))
+        for (int attempt = 1; attempt <= attempts; attempt++)
         {
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-            AttachAuthHeaders(request);
+            using (var request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST))
+            {
+                request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+                AttachAuthHeaders(request, idToken);
+                if (retryConnectionFailure) request.timeout = 15;
 
-            Debug.Log($"[BackendApi] POST {request.url} {json}");
-            yield return request.SendWebRequest();
-            HandleResponse(request, onSuccess, onError);
+                yield return request.SendWebRequest();
+                if (attempt < attempts &&
+                    (request.result == UnityWebRequest.Result.ConnectionError || request.responseCode >= 500))
+                {
+                    continue;
+                }
+
+                HandleResponse(request, onSuccess, onError);
+                yield break;
+            }
         }
     }
 
     private static void AttachAuthHeaders(UnityWebRequest request)
     {
-        string idToken = GetFirebaseIdToken();
+        AttachAuthHeaders(request, GetFirebaseIdToken());
+    }
+
+    private static void AttachAuthHeaders(UnityWebRequest request, string idToken)
+    {
         if (!string.IsNullOrWhiteSpace(idToken))
         {
             request.SetRequestHeader("Authorization", $"Bearer {idToken}");
@@ -561,7 +579,7 @@ public static class BackendApiClient
         }
 
         string responseText = request.downloadHandler.text;
-        Debug.Log($"[BackendApi] OK {request.method} {request.url} {responseText}");
+        Debug.Log($"[BackendApi] OK {request.method} {request.responseCode}");
         if (typeof(T) == typeof(string))
         {
             onSuccess?.Invoke(responseText as T);
@@ -798,6 +816,7 @@ public class BackendGachaPullRequest
     public string playerId;
     public string bannerId;
     public int pullCount;
+    public string requestId;
 }
 
 [Serializable]

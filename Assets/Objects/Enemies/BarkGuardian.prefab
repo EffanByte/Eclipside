@@ -86,7 +86,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 8623018662176838500, guid: fc6f3840e082b854a81bf4053a9118cb, type: 3}
+  m_Sprite: {fileID: 364029390945741264, guid: e99dce234a560d74ba7b3f489f5dcad1, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -146,7 +146,7 @@ MonoBehaviour:
     attackCooldown: 5
     knockbackForce: 3
     projectileSpeed: 0
-    attackWindup: 0
+    attackWindup: 0.65
     attackElement: 0
     attackStyle: 0
     attackRange: 1.5
@@ -160,7 +160,6 @@ MonoBehaviour:
   isAttackRoutineRunning: 0
   isElite: 0
   arcAngle: 120
-  slamRange: 0.75
 --- !u!61 &2752482579069551627
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -199,13 +198,13 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 0.24, y: 0.32}
+    oldSize: {x: 1.06, y: 1.484}
     newSize: {x: 0.24, y: 0.32}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.24, y: 0.32}
+  m_Size: {x: 0.33, y: 0.6}
   m_EdgeRadius: 0
 --- !u!114 &-4556615387128956043
 MonoBehaviour:

@@ -16,7 +16,7 @@ MonoBehaviour:
   characterName: Aylith
   lore: 
   rarity: 2
-  portrait: {fileID: 0}
+  portrait: {fileID: 21300000, guid: aa3ad49fa2df55f44a044813d068b173, type: 3}
   inGameSprite: {fileID: 0}
   animatorOverride: {fileID: 0}
   maxHealth: 40

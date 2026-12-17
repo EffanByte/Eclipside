@@ -2,26 +2,27 @@ using UnityEngine;
 
 public class AcceleratedTime : EventObject
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    private GameDirector director;
 
     protected override void PerformEvent(PlayerController player)
     {
-        
-        GameDirector.Instance.OnLevelCompleted += GoldPayout;
-        FindAnyObjectByType<WaveManager>().spawnStagger /= 2;
+        director = GameDirector.Instance;
+        WaveManager waves = director != null ? director.GetComponent<WaveManager>() : null;
+        if (waves == null) return;
+
+        director.OnLevelCompleted += GoldPayout;
+        waves.spawnStagger /= 2;
     }
 
     private void GoldPayout()
     {
-        PlayerController.Instance.AddCurrency(CurrencyType.Rupee, PlayerController.Instance.rupees);
+        PlayerController player = PlayerController.Instance;
+        if (player != null) player.AddCurrency(CurrencyType.Rupee, player.rupees);
     }
 
     private void OnDisable()
     {
-        GameDirector.Instance.OnLevelCompleted -= GoldPayout;
+        if (director != null) director.OnLevelCompleted -= GoldPayout;
+        director = null;
     }
 }

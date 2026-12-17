@@ -112,7 +112,7 @@ public class PlayerHealth : MonoBehaviour
 
         Debug.Log("Player Died!");
         deathMenu = FindFirstObjectByType<DeathMenu>(FindObjectsInactive.Include);
-        deathMenu.OnPauseButtonPressed();
+        if (GameDirector.Instance == null) deathMenu?.OnPauseButtonPressed();
         OnPlayerDeath?.Invoke();
     }
 

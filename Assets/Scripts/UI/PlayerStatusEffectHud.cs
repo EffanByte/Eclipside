@@ -40,7 +40,9 @@ public class PlayerStatusEffectHud : MonoBehaviour
         StatusType.Poison,
         StatusType.Freeze,
         StatusType.Confusion,
-        StatusType.Fragile
+        StatusType.Fragile,
+        StatusType.Root,
+        StatusType.Vulnerable
     };
 
     private StatusManager targetStatusManager;
@@ -305,6 +307,8 @@ public class PlayerStatusEffectHud : MonoBehaviour
             StatusType.Freeze => "FRZ",
             StatusType.Confusion => "CNF",
             StatusType.Fragile => "FRG",
+            StatusType.Root => "ROOT",
+            StatusType.Vulnerable => "VULN",
             _ => "--"
         };
     }
@@ -318,6 +322,8 @@ public class PlayerStatusEffectHud : MonoBehaviour
             StatusType.Freeze => new Color(0.22f, 0.54f, 0.76f, 0.92f),
             StatusType.Confusion => new Color(0.48f, 0.28f, 0.70f, 0.92f),
             StatusType.Fragile => new Color(0.58f, 0.46f, 0.24f, 0.92f),
+            StatusType.Root => new Color(0.30f, 0.42f, 0.66f, 0.92f),
+            StatusType.Vulnerable => new Color(0.58f, 0.30f, 0.66f, 0.92f),
             _ => new Color(0.24f, 0.24f, 0.24f, 0.92f)
         };
     }

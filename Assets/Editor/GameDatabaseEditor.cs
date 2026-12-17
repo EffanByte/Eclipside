@@ -25,6 +25,7 @@ public class GameDatabaseEditor : Editor
         
         // 2. Find Consumables
         db.allConsumables = FindAssetsByType<ConsumableItem>();
+        db.allPermanentItems = FindAssetsByType<PermanentItem>();
 
         EditorUtility.SetDirty(db); // Mark as changed to save
         Debug.Log("Database Updated Successfully!");

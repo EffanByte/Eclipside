@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 public class WaveManager : MonoBehaviour
 {
     [Header("Spawn Configuration")]
-    [SerializeField] private float spawnDistance = 12f; // unused value right now
+    [SerializeField] private float spawnDistance = 12f;
     public float spawnStagger = 0.5f;
     [SerializeField] private int baseEnemiesPerWave = 8;
     [SerializeField] private float extraEnemyEveryDifficulty = 0.35f;
@@ -16,18 +16,21 @@ public class WaveManager : MonoBehaviour
     public int CurrentWave { get; private set; } = 1;
     public int MaxWaves { get; private set; } = 10;
     
-    private int enemiesAlive = 0;
+    private readonly HashSet<EnemyBase> waveEnemies = new HashSet<EnemyBase>();
+    private bool waveActive;
+    private bool spawningWave;
+#if UNITY_EDITOR
+    private bool clearingWaveForTest;
+#endif
     private bool tookDamageThisWave = false;
-    private bool bossEncounterActive = false;
+    public BossBase ActiveBoss { get; private set; }
+    public int RegularKills { get; private set; }
 
     public event Action<int> OnWaveFinished;
 
     // --- Biome Data ---
     private List<GameObject> commonEnemyPool;
-    private GameObject bossPrefab;
-    private void Start()
-    {
-    }
+    private BossBase bossPrefab;
 
     private void OnEnable() => EnemyBase.OnEnemyKilled += HandleEnemyDeath;
     private void OnDisable() => EnemyBase.OnEnemyKilled -= HandleEnemyDeath;
@@ -40,15 +43,13 @@ public class WaveManager : MonoBehaviour
         commonEnemyPool = currentBiome.commonEnemies;
          
         // Setup Wave Counters for this Biome
-        MaxWaves = currentBiome.wavesToClear;
-        CurrentWave = 1; 
+        MaxWaves = Mathf.Max(1, currentBiome.wavesToClear);
+        CurrentWave = 1;
         
-        enemiesAlive = 0;     
-        tookDamageThisWave = false;
-        bossEncounterActive = false;
-        bossPrefab = currentBiome.bossPool != null && currentBiome.bossPool.Count > 0
+        GameObject selectedBoss = currentBiome.bossPool != null && currentBiome.bossPool.Count > 0
             ? currentBiome.bossPool[Random.Range(0, currentBiome.bossPool.Count)]
             : null;
+        bossPrefab = selectedBoss != null ? selectedBoss.GetComponent<BossBase>() : null;
     }
 
     // ---------------------------------------------------------
@@ -56,12 +57,13 @@ public class WaveManager : MonoBehaviour
     // ---------------------------------------------------------
     public void TriggerWave(float difficultyMultiplier)
     {
-        if (bossEncounterActive)
+        if (waveActive || ActiveBoss != null || CurrentWave > MaxWaves)
         {
             return;
         }
 
-        // Tell Director we are locking the shop
+        waveActive = true;
+        spawningWave = true;
         GameDirector.Instance.NotifyWaveStarted();
 
         int count = CalculateWaveEnemyCount(difficultyMultiplier);
@@ -76,8 +78,14 @@ public class WaveManager : MonoBehaviour
             if (GameDirector.Instance.IsPaused) yield return new WaitUntil(() => !GameDirector.Instance.IsPaused);
 
             SpawnBiomeEnemy(difficulty);
-            yield return new WaitForSeconds(spawnStagger);
+            if (i + 1 < count)
+            {
+                yield return new WaitForSeconds(spawnStagger);
+            }
         }
+
+        spawningWave = false;
+        TryFinishWave();
     }
 
     public void SpawnBiomeEnemy(float difficulty)
@@ -92,31 +100,7 @@ public class WaveManager : MonoBehaviour
 
         prefabToSpawn = commonEnemyPool[Random.Range(0, commonEnemyPool.Count)];
 
-        GameObject enemyObj = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
-        enemiesAlive++;
-
-        EnemyBase enemyScript = enemyObj.GetComponent<EnemyBase>();
-        if (enemyScript != null)
-        {
-             enemyScript.ApplyDifficultyScaling(difficulty); 
-        }
-    }
-
-    public void SpawnBoss(float difficulty)
-    {
-        if (bossPrefab == null) return;
-
-        Vector2 randomDir = Random.insideUnitCircle.normalized;
-        Vector3 spawnPos = (Vector3)(randomDir * spawnDistance);
-
-        GameObject bossObj = Instantiate(bossPrefab, spawnPos, Quaternion.identity);
-        enemiesAlive++;
-
-        EnemyBase bossScript = bossObj.GetComponent<EnemyBase>();
-        if (bossScript != null)
-        {
-            bossScript.ApplyDifficultyScaling(difficulty);
-        }
+        SpawnTrackedEnemy(prefabToSpawn, spawnPos, difficulty);
     }
 
     public bool HasBossAvailable()
@@ -124,20 +108,19 @@ public class WaveManager : MonoBehaviour
         return bossPrefab != null;
     }
 
-    public void StartBossEncounter(float difficulty)
+    public void StartBossEncounter(float difficulty, PortalOfferResult offer, Vector3 spawnPosition, PortalFightBarrier arena = null)
     {
-        if (bossEncounterActive || bossPrefab == null)
+        if (ActiveBoss != null || bossPrefab == null)
         {
             return;
         }
 
-        StopAllCoroutines();
-        enemiesAlive = 0;
-        tookDamageThisWave = false;
-        bossEncounterActive = true;
-
+        ActiveBoss = Instantiate(bossPrefab, spawnPosition, Quaternion.identity);
+        if (ActiveBoss is KitGuardian guardian) guardian.SetArena(arena);
+        ActiveBoss.ApplyDifficultyScaling(difficulty);
+        ActiveBoss.ApplyBossTier(offer.bossTier);
+        ActiveBoss.SetKillRewards(0, EnemyStats.expReward * 2f);
         GameDirector.Instance.NotifyWaveStarted();
-        SpawnBoss(difficulty);
     }
 
     public void SpawnEnemyAroundPlayer(float difficulty, float distance = 8f, List<Vector2> spawnPoints = null)
@@ -160,13 +143,18 @@ public class WaveManager : MonoBehaviour
 
         GameObject prefabToSpawn = commonEnemyPool[Random.Range(0, commonEnemyPool.Count)];
 
-        GameObject enemyObj = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
-        enemiesAlive++;
+        SpawnTrackedEnemy(prefabToSpawn, spawnPos, difficulty);
+    }
 
-        EnemyBase enemyScript = enemyObj.GetComponent<EnemyBase>();
-        if (enemyScript != null)
+    private void SpawnTrackedEnemy(GameObject prefab, Vector3 position, float difficulty)
+    {
+        if (prefab == null || !prefab.TryGetComponent<EnemyBase>(out EnemyBase enemyPrefab)) return;
+
+        EnemyBase enemy = Instantiate(enemyPrefab, position, Quaternion.identity);
+        enemy.ApplyDifficultyScaling(difficulty);
+        if (waveActive)
         {
-             enemyScript.ApplyDifficultyScaling(difficulty); 
+            waveEnemies.Add(enemy);
         }
     }
     // ---------------------------------------------------------
@@ -174,33 +162,30 @@ public class WaveManager : MonoBehaviour
     // ---------------------------------------------------------
     private void HandleEnemyDeath(EnemyBase enemy)
     {
-        if (enemiesAlive > 0)
+        if (enemy == ActiveBoss)
         {
-            enemiesAlive--;
-            Debug.Log($"Enemy Killed! {enemiesAlive} remaining.");  
-            if (StatisticsManager.Instance != null)
-                StatisticsManager.Instance.IncrementStat("KILLS_REGULAR");
-
-            // WAVE CLEAR LOGIC
-            if (enemiesAlive <= 0)
-            {
-                if (bossEncounterActive)
-                {
-                    bossEncounterActive = false;
-                    tookDamageThisWave = false;
-                    return;
-                }
-
-                // Give Perfect Wave Achievement
-                if (!tookDamageThisWave && StatisticsManager.Instance != null)
-                    StatisticsManager.Instance.IncrementStat("PERFECT_WAVES");
-                CurrentWave++;
-                OnWaveFinished?.Invoke(CurrentWave);
-
-                // Advance our internal counter for the next time Director calls TriggerNextWave
-                tookDamageThisWave = false; 
-            }
+            ActiveBoss = null;
+            return;
         }
+
+        if (GameDirector.Instance?.IsRunFinished == true) return;
+
+        RegularKills++;
+        StatisticsManager.Instance?.IncrementStat("KILLS_REGULAR");
+        if (waveEnemies.Remove(enemy)) TryFinishWave();
+    }
+
+    private void TryFinishWave()
+    {
+        if (!waveActive || spawningWave || waveEnemies.Count > 0) return;
+
+        if (!tookDamageThisWave)
+            StatisticsManager.Instance?.IncrementStat("PERFECT_WAVES");
+
+        waveActive = false;
+        tookDamageThisWave = false;
+        CurrentWave++;
+        OnWaveFinished?.Invoke(CurrentWave);
     }
 
     public void TookDamageThisWave()
@@ -208,12 +193,52 @@ public class WaveManager : MonoBehaviour
         tookDamageThisWave = true;
     }
 
+#if UNITY_EDITOR
+    internal bool CanClearWaveForPortalTest => PortalTestMode.IsActive && waveActive &&
+        !clearingWaveForTest && ActiveBoss == null && Time.timeScale > 0f;
+
+    internal void ClearWaveForPortalTest()
+    {
+        if (!CanClearWaveForPortalTest) return;
+
+        StopAllCoroutines();
+        clearingWaveForTest = true;
+        spawningWave = true;
+        StartCoroutine(DefeatCurrentWaveForTest());
+    }
+
+    private IEnumerator DefeatCurrentWaveForTest()
+    {
+        // Let enemies from the current frame finish their Start callbacks.
+        yield return null;
+        foreach (EnemyBase enemy in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
+        {
+            if (enemy == null || enemy is BossBase) continue;
+
+            // Each earned level-up gets its own choice before the next kill.
+            if (Time.timeScale <= 0f) yield return new WaitUntil(() => Time.timeScale > 0f);
+            if (enemy != null) enemy.DefeatForPortalTest();
+            if (!waveActive) yield break;
+        }
+
+        waveEnemies.Clear();
+        spawningWave = false;
+        clearingWaveForTest = false;
+        TryFinishWave();
+    }
+#endif
+
     public void ResetCombatTracking()
     {
         StopAllCoroutines();
-        enemiesAlive = 0;
+        waveEnemies.Clear();
+        waveActive = false;
+        spawningWave = false;
+#if UNITY_EDITOR
+        clearingWaveForTest = false;
+#endif
         tookDamageThisWave = false;
-        bossEncounterActive = false;
+        ActiveBoss = null;
     }
 
     private int CalculateWaveEnemyCount(float difficultyMultiplier)
