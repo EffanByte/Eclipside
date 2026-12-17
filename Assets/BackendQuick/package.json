@@ -4,7 +4,8 @@
   "private": true,
   "description": "Zero-dependency prototype backend for Eclipside mission and gacha testing.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "node server.js --local-dev"
   },
   "dependencies": {
     "firebase-admin": "^13.7.0"

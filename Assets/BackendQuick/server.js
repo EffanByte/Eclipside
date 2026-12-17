@@ -4,6 +4,14 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 8080);
+const localDevelopment = process.argv.includes("--local-dev");
+const HOST = localDevelopment ? "127.0.0.1" : (process.env.HOST || "127.0.0.1");
+if (!localDevelopment && (!process.env.FIREBASE_PROJECT_ID || !process.env.DATA_DIR)) {
+  throw new Error("Set FIREBASE_PROJECT_ID and a dedicated DATA_DIR, or use --local-dev for loopback testing.");
+}
+if (!localDevelopment && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+  throw new Error("Firebase Auth Emulator is restricted to local development.");
+}
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "data"));
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 const LOG_PATH = path.join(DATA_DIR, "server.log");
@@ -14,6 +22,11 @@ if (!fs.existsSync(LOG_PATH)) {
 }
 
 function log(message, payload) {
+  if (!localDevelopment) {
+    // Keep request bodies, identity claims and player data out of service logs.
+    console.log(`[${new Date().toISOString()}] ${message}`);
+    return;
+  }
   const stamp = new Date().toISOString();
   const line = payload === undefined
     ? `[${stamp}] ${message}`
@@ -48,6 +61,7 @@ function initializeFirebaseAdmin() {
 
     return getAuth(app);
   } catch (error) {
+    if (!localDevelopment) throw error;
     log("Firebase Admin unavailable; continuing without token verification", { error: error.message });
     return null;
   }
@@ -121,6 +135,8 @@ function ensureDir(dirPath) {
 
 function defaultStore() {
   return {
+    mode: localDevelopment ? "development" : "authenticated",
+    firebaseProjectId: localDevelopment ? null : process.env.FIREBASE_PROJECT_ID,
     players: {},
     accounts: {}
   };
@@ -134,14 +150,17 @@ function loadStore() {
     return initial;
   }
 
-  try {
-    const parsed = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
-    if (!parsed.players || typeof parsed.players !== "object") parsed.players = {};
-    if (!parsed.accounts || typeof parsed.accounts !== "object") parsed.accounts = {};
-    return parsed;
-  } catch {
-    return defaultStore();
+  const parsed = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
+  const expected = defaultStore();
+  const existingMode = parsed.mode ?? "development";
+  if (existingMode !== expected.mode ||
+      (!localDevelopment && parsed.firebaseProjectId !== expected.firebaseProjectId)) {
+    throw new Error("Use a separate DATA_DIR for this backend mode and Firebase project.");
   }
+  if (!parsed.players || typeof parsed.players !== "object" || Array.isArray(parsed.players)) {
+    throw new Error("Could not load player storage.");
+  }
+  return { ...expected, ...parsed };
 }
 
 const store = loadStore();
@@ -162,6 +181,7 @@ function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload, null, 2);
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
     "Content-Length": Buffer.byteLength(body)
   });
   log("Response", { statusCode, payload });
@@ -184,9 +204,13 @@ function readJsonBody(req) {
         return;
       }
       try {
-        resolve(JSON.parse(raw));
+        const body = JSON.parse(raw);
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          throw new Error("Expected a JSON object");
+        }
+        resolve(body);
       } catch {
-        reject(new Error("Invalid JSON"));
+        reject(Object.assign(new Error("Expected a JSON object"), { statusCode: 400 }));
       }
     });
     req.on("error", reject);
@@ -453,7 +477,7 @@ function ensureProfileState(player) {
   if (typeof profile.displayName !== "string" || !profile.displayName.trim()) {
     profile.displayName = `Guest-${String(player.playerId).slice(0, 8)}`;
   }
-  profile.isGuest = !profile.accountId;
+  if (localDevelopment) profile.isGuest = !profile.accountId;
   profile.profileVersion = Number.isFinite(profile.profileVersion) ? Math.max(0, Math.floor(profile.profileVersion)) : 0;
   profile.lastSyncUnix = Number.isFinite(profile.lastSyncUnix) ? Math.max(0, Math.floor(profile.lastSyncUnix)) : 0;
   profile.data = normalizeSyncableProfile(profile.data, player.playerId, profile.displayName);
@@ -485,6 +509,17 @@ function updateProfileMetadata(player, body = {}) {
 
   profile.isGuest = !profile.accountId;
   return changed;
+}
+
+function applyProfilePreferences(profile, body = {}) {
+  if (typeof body.username === "string" && body.username.trim()) {
+    profile.displayName = body.username.trim().slice(0, 40);
+    profile.data.username = profile.displayName;
+  }
+  const equipped = body.characters?.equipped_character_id;
+  if (typeof equipped === "string" && profile.data.characters.owned_character_ids.includes(equipped)) {
+    profile.data.characters.equipped_character_id = equipped;
+  }
 }
 
 function buildProfileResponse(player, conflict = false) {
@@ -687,6 +722,32 @@ function getPlayer(playerId) {
   return store.players[playerId];
 }
 
+function resolveAuthenticatedPlayer(firebaseUser, allowCreate) {
+  if (!firebaseUser?.uid) return null;
+
+  const identity = `${process.env.FIREBASE_PROJECT_ID}:${firebaseUser.uid}`;
+  const playerId = `firebase-${crypto.createHash("sha256").update(identity).digest("hex")}`;
+  if (!Object.hasOwn(store.players, playerId)) {
+    if (!allowCreate) return null;
+
+    const displayName = getFirebaseDisplayName(firebaseUser).slice(0, 40);
+    const player = defaultPlayer(playerId, {
+      wallet: { Gold: 0, Orbs: 0, Ticket: 0 },
+      displayName
+    });
+    player.profile.accountId = firebaseUser.uid;
+    player.profile.isGuest = firebaseUser.firebase?.sign_in_provider === "anonymous";
+    player.profile.data.characters.owned_character_ids = ["D_Eryndor"];
+    player.profile.data.characters.equipped_character_id = "D_Eryndor";
+    store.players[playerId] = player;
+  }
+
+  const player = store.players[playerId];
+  if (player.profile?.accountId !== firebaseUser.uid) return null;
+  player.profile.isGuest = firebaseUser.firebase?.sign_in_provider === "anonymous";
+  return player;
+}
+
 function findPlayerByAccountId(accountId) {
   if (!accountId) {
     return null;
@@ -743,6 +804,8 @@ function attachFirebaseAccountToPlayer(player, firebaseUser, requestedDisplayNam
 }
 
 function resolvePlayerForProfileRequest(body, firebaseUser, allowCreate = false) {
+  if (!localDevelopment) return resolveAuthenticatedPlayer(firebaseUser, allowCreate);
+
   const requestedPlayerId = body.playerId || body.deviceProfileId || "";
 
   if (firebaseUser && firebaseUser.uid) {
@@ -787,7 +850,7 @@ function resolvePlayerForProfileRequest(body, firebaseUser, allowCreate = false)
 async function verifyFirebaseTokenFromRequest(req) {
   const authHeader = req.headers.authorization || "";
   if (!authHeader.startsWith("Bearer ")) {
-    return { firebaseUser: null, error: null };
+    return { firebaseUser: null, error: localDevelopment ? null : "Firebase authentication is required." };
   }
 
   if (!firebaseAuth) {
@@ -800,7 +863,7 @@ async function verifyFirebaseTokenFromRequest(req) {
   }
 
   try {
-    const firebaseUser = await firebaseAuth.verifyIdToken(idToken);
+    const firebaseUser = await firebaseAuth.verifyIdToken(idToken, !localDevelopment);
     log("Verified Firebase token", {
       firebaseUid: firebaseUser.uid,
       email: firebaseUser.email || ""
@@ -994,10 +1057,10 @@ function maybeGrantMissionBonus(player) {
   }
 }
 
-function chooseRarity(banner, gachaState, pullSeed) {
+function chooseRarity(banner, gachaState) {
   const hardPityActive = gachaState.currentPityCounter >= banner.pityThreshold;
   const epicPityActive = gachaState.consecutivePullsNoEpic >= banner.epicSoftPity;
-  const roll = (hashToUint32(pullSeed) % 10000) / 100;
+  const roll = crypto.randomInt(10000) / 100;
 
   const mythicChance = hardPityActive ? 50 : banner.probabilities.Mythical;
   if (roll < mythicChance) return "Mythical";
@@ -1007,12 +1070,26 @@ function chooseRarity(banner, gachaState, pullSeed) {
   return "Common";
 }
 
-function pickReward(banner, rarity, pullSeed) {
+function pickReward(banner, rarity) {
   const pool = banner.pools[rarity] || [];
   if (pool.length === 0) {
     return { id: "fallback_gold", type: "Gold", amount: 100 };
   }
-  return pool[seededIndex(`${pullSeed}:${rarity}`, pool.length)];
+  return pool[crypto.randomInt(pool.length)];
+}
+
+function gachaResponse(player, receipt, replayed) {
+  const profile = ensureProfileState(player);
+  return {
+    ok: true,
+    ...receipt,
+    replayed,
+    wallet: player.wallet,
+    gacha: player.gacha,
+    profileVersion: profile.profileVersion,
+    serverUnixTime: profile.lastSyncUnix,
+    profile: profile.data
+  };
 }
 
 function routeNotFound(res) {
@@ -1025,6 +1102,11 @@ const server = http.createServer(async (req, res) => {
     const pathname = url.pathname;
     log("Incoming request", { method: req.method, pathname, query: Object.fromEntries(url.searchParams.entries()) });
 
+    if (req.method === "GET" && pathname === "/health") {
+      sendJson(res, 200, { ok: true, service: "eclipside-backend-quick" });
+      return;
+    }
+
     const authState = await verifyFirebaseTokenFromRequest(req);
     if (authState.error) {
       sendJson(res, 401, { error: authState.error });
@@ -1032,14 +1114,22 @@ const server = http.createServer(async (req, res) => {
     }
     const firebaseUser = authState.firebaseUser;
 
-    if (req.method === "GET" && pathname === "/health") {
-      sendJson(res, 200, { ok: true, service: "eclipside-backend-quick" });
+    if (!localDevelopment && (pathname.startsWith("/auth/") || pathname === "/profile/link-account")) {
+      routeNotFound(res);
       return;
     }
 
     if (req.method === "POST" && pathname === "/player/init") {
       const body = await readJsonBody(req);
       log("Player init body", body);
+      if (!localDevelopment) {
+        const player = resolveAuthenticatedPlayer(firebaseUser, true);
+        ensureMissionCycles(player);
+        saveStore();
+        sendJson(res, 200, { playerId: player.playerId, wallet: player.wallet, missionCycles: player.missionCycles });
+        return;
+      }
+
       const playerId = body.playerId || `player-${Date.now()}`;
       if (!store.players[playerId]) {
         store.players[playerId] = defaultPlayer(playerId, {
@@ -1170,14 +1260,18 @@ const server = http.createServer(async (req, res) => {
       }
 
       ensureMissionCycles(player);
-      if (firebaseUser) {
-        body.accountId = firebaseUser.uid;
+      if (localDevelopment) {
+        if (firebaseUser) body.accountId = firebaseUser.uid;
+        updateProfileMetadata(player, body);
       }
-      updateProfileMetadata(player, body);
       const profile = ensureProfileState(player);
 
       if (body.profile && profile.profileVersion === 0) {
-        profile.data = normalizeSyncableProfile(body.profile, player.playerId, profile.displayName);
+        if (localDevelopment) {
+          profile.data = normalizeSyncableProfile(body.profile, player.playerId, profile.displayName);
+        } else {
+          applyProfilePreferences(profile, body.profile);
+        }
         profile.profileVersion = 1;
         profile.lastSyncUnix = Math.floor(Date.now() / 1000);
         if (profile.data.username) {
@@ -1204,10 +1298,10 @@ const server = http.createServer(async (req, res) => {
       }
 
       ensureMissionCycles(player);
-      if (firebaseUser) {
-        body.accountId = firebaseUser.uid;
+      if (localDevelopment) {
+        if (firebaseUser) body.accountId = firebaseUser.uid;
+        updateProfileMetadata(player, body);
       }
-      updateProfileMetadata(player, body);
       const profile = ensureProfileState(player);
       const clientVersion = Number.isFinite(Number(body.lastKnownProfileVersion))
         ? Math.max(0, Math.floor(Number(body.lastKnownProfileVersion)))
@@ -1220,7 +1314,11 @@ const server = http.createServer(async (req, res) => {
           conflict = true;
           log("Profile sync conflict", { playerId: player.playerId, clientVersion, serverVersion: profile.profileVersion });
         } else {
-          profile.data = normalizeSyncableProfile(body.profile, player.playerId, profile.displayName);
+          if (localDevelopment) {
+            profile.data = normalizeSyncableProfile(body.profile, player.playerId, profile.displayName);
+          } else {
+            applyProfilePreferences(profile, body.profile);
+          }
           if (profile.data.username) {
             profile.displayName = profile.data.username;
           }
@@ -1282,6 +1380,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && pathname === "/missions/progress") {
+      if (!localDevelopment) {
+        sendJson(res, 403, { error: "Mission progress requires a verified gameplay result." });
+        return;
+      }
       const body = await readJsonBody(req);
       log("Mission progress body", body);
       const player = resolvePlayerForProfileRequest(body, firebaseUser, false);
@@ -1404,8 +1506,9 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       log("Gacha pull body", body);
       const player = resolvePlayerForProfileRequest(body, firebaseUser, false);
-      const banner = BANNERS[body.bannerId];
+      const banner = Object.hasOwn(BANNERS, body.bannerId) ? BANNERS[body.bannerId] : null;
       const pullCount = Number(body.pullCount || 1);
+      const transactionId = body.requestId ?? (localDevelopment ? crypto.randomUUID() : "");
 
       if (!player || !banner) {
         sendJson(res, 400, { error: "Valid playerId and bannerId are required" });
@@ -1413,6 +1516,22 @@ const server = http.createServer(async (req, res) => {
       }
       if (![1, 10].includes(pullCount)) {
         sendJson(res, 400, { error: "pullCount must be 1 or 10" });
+        return;
+      }
+      if (typeof transactionId !== "string" || !/^[a-zA-Z0-9_-]{16,80}$/.test(transactionId)) {
+        sendJson(res, 400, { error: "A valid requestId is required." });
+        return;
+      }
+
+      const previousReceipt = player.gachaReceipts && Object.hasOwn(player.gachaReceipts, transactionId)
+        ? player.gachaReceipts[transactionId]
+        : null;
+      if (previousReceipt) {
+        if (previousReceipt.bannerId !== banner.id || previousReceipt.pullCount !== pullCount) {
+          sendJson(res, 409, { error: "That requestId belongs to a different pull." });
+        } else {
+          sendJson(res, 200, gachaResponse(player, previousReceipt, true));
+        }
         return;
       }
 
@@ -1424,69 +1543,71 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      const walletBefore = { ...player.wallet };
-      player.wallet[currency] -= cost;
+      const updatedPlayer = structuredClone(player);
+      updatedPlayer.wallet[currency] -= cost;
 
       const results = [];
       let profileChanged = false;
       for (let i = 0; i < pullCount; i += 1) {
-        player.gacha.totalPullsLifetime += 1;
-        player.gacha.currentPityCounter += 1;
-        player.gacha.consecutivePullsNoEpic += 1;
+        updatedPlayer.gacha.totalPullsLifetime += 1;
+        updatedPlayer.gacha.currentPityCounter += 1;
+        updatedPlayer.gacha.consecutivePullsNoEpic += 1;
 
-        const pullSeed = makeSeed(player.playerId, banner.id, player.gacha.totalPullsLifetime, i);
-        const rarity = chooseRarity(banner, player.gacha, pullSeed);
+        const rarity = chooseRarity(banner, updatedPlayer.gacha);
 
         if (rarity === "Mythical") {
-          player.gacha.currentPityCounter = 0;
+          updatedPlayer.gacha.currentPityCounter = 0;
         }
         if (rarity === "Epic" || rarity === "Mythical") {
-          player.gacha.consecutivePullsNoEpic = 0;
+          updatedPlayer.gacha.consecutivePullsNoEpic = 0;
         }
 
-        const reward = pickReward(banner, rarity, pullSeed);
-        const rewardOutcome = assignReward(player, reward);
+        const reward = pickReward(banner, rarity);
+        const rewardOutcome = assignReward(updatedPlayer, reward);
         profileChanged = profileChanged || rewardOutcome.profileChanged === true;
         delete rewardOutcome.profileChanged;
         results.push({ rarity, ...rewardOutcome });
       }
 
-      const profile = ensureProfileState(player);
+      const profile = ensureProfileState(updatedPlayer);
       if (profileChanged) {
         profile.profileVersion += 1;
         profile.lastSyncUnix = Math.floor(Date.now() / 1000);
       }
 
-      saveStore();
-      log("Gacha pull success", { playerId: player.playerId, bannerId: banner.id, pullCount, currencySpent: { type: currency, amount: cost }, walletBefore, walletAfter: player.wallet, gacha: player.gacha, results });
-      sendJson(res, 200, {
-        ok: true,
+      const receipt = {
+        transactionId,
         bannerId: banner.id,
         pullCount,
         currencySpent: { type: currency, amount: cost },
-        wallet: player.wallet,
-        gacha: player.gacha,
-        profileVersion: profile.profileVersion,
-        serverUnixTime: profile.lastSyncUnix,
-        profile: cloneJson(profile.data, defaultSyncableProfile(player.playerId, profile.displayName)),
         results
-      });
+      };
+      updatedPlayer.gachaReceipts ??= {};
+      updatedPlayer.gachaReceipts[transactionId] = receipt;
+      const response = gachaResponse(updatedPlayer, receipt, false);
+      store.players[player.playerId] = updatedPlayer;
+      try {
+        saveStore();
+      } catch (error) {
+        store.players[player.playerId] = player;
+        throw error;
+      }
+      sendJson(res, 200, response);
       return;
     }
 
     routeNotFound(res);
   } catch (error) {
     log("Unhandled server error", { message: error.message, stack: error.stack });
-    sendJson(res, 500, { error: error.message || "Internal server error" });
+    if (!res.headersSent && !res.destroyed) {
+      if (error.statusCode === 400) sendJson(res, 400, { error: error.message });
+      else sendJson(res, 500, { error: "Internal server error" });
+    }
   }
 });
 
-server.listen(PORT, () => {
-  log("Eclipside quick backend listening", {
-    url: `http://localhost:${PORT}`,
-    storePath: STORE_PATH,
-    logPath: LOG_PATH
-  });
+server.listen(PORT, HOST, () => {
+  log(`Eclipside backend listening on ${HOST}:${server.address().port}`);
 });
 
 

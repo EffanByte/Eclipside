@@ -1,76 +1,34 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
-using UnityEditor.Build.Reporting;
-using UnityEngine;
 
 namespace Eclipside.Editor
 {
-    public class LocalBackendBuildSupport : IPreprocessBuildWithReport
+    public class LocalBackendBuildSupport : BuildPlayerProcessor
     {
-        private const string SourceRoot = "Assets/BackendQuick";
-        private const string DestinationRoot = "Assets/StreamingAssets/BackendQuick";
+        private const string BundleFolder = "BackendQuick";
+        private const string SourceRoot = "Assets/" + BundleFolder;
+        private const string LegacyBundleRoot = "Assets/StreamingAssets/" + BundleFolder;
 
-        public int callbackOrder => 0;
-
-        [MenuItem("Tools/Eclipside/Backend/Sync Bundled Backend To StreamingAssets")]
-        public static void SyncBundledBackend()
+        public override void PrepareForBuild(BuildPlayerContext context)
         {
-            if (!Directory.Exists(SourceRoot))
+            if (Directory.Exists(LegacyBundleRoot))
             {
-                Debug.LogWarning($"[LocalBackendBuild] Source backend folder not found at {SourceRoot}.");
+                throw new BuildFailedException($"Move the legacy backend bundle out of {LegacyBundleRoot} before building.");
+            }
+
+            BuildPlayerOptions options = context.BuildPlayerOptions;
+            if (options.target != BuildTarget.StandaloneWindows64 ||
+                (options.options & BuildOptions.Development) == 0)
+            {
                 return;
             }
 
-            if (Directory.Exists(DestinationRoot))
+            context.AddAdditionalPathToStreamingAssets(SourceRoot + "/server.js", BundleFolder + "/server.js");
+            string dependencies = SourceRoot + "/node_modules";
+            if (Directory.Exists(dependencies))
             {
-                Directory.Delete(DestinationRoot, true);
-            }
-
-            Directory.CreateDirectory(DestinationRoot);
-            CopyDirectory(SourceRoot, DestinationRoot);
-            AssetDatabase.Refresh();
-            Debug.Log($"[LocalBackendBuild] Synced backend from {SourceRoot} to {DestinationRoot}.");
-        }
-
-        public void OnPreprocessBuild(BuildReport report)
-        {
-            SyncBundledBackend();
-        }
-
-        private static void CopyDirectory(string sourceDirectory, string destinationDirectory)
-        {
-            Directory.CreateDirectory(destinationDirectory);
-
-            string[] files = Directory.GetFiles(sourceDirectory);
-            foreach (string file in files)
-            {
-                string fileName = Path.GetFileName(file);
-                if (string.Equals(fileName, ".DS_Store"))
-                {
-                    continue;
-                }
-
-                if (fileName.EndsWith(".meta"))
-                {
-                    continue;
-                }
-
-                string targetPath = Path.Combine(destinationDirectory, fileName);
-                File.Copy(file, targetPath, true);
-            }
-
-            string[] directories = Directory.GetDirectories(sourceDirectory);
-            foreach (string directory in directories)
-            {
-                string folderName = Path.GetFileName(directory);
-                if (string.Equals(folderName, "data"))
-                {
-                    continue;
-                }
-
-                string targetSubdirectory = Path.Combine(destinationDirectory, folderName);
-                CopyDirectory(directory, targetSubdirectory);
+                context.AddAdditionalPathToStreamingAssets(dependencies, BundleFolder + "/node_modules");
             }
         }
     }

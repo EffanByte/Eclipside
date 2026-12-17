@@ -19,7 +19,7 @@ public class LocalBackendAutoLauncher : MonoBehaviour
         return;
         #endif
 
-        if (!BackendRuntimeSettings.IsEnabled)
+        if (!UnityEngine.Debug.isDebugBuild || !BackendRuntimeSettings.IsEnabled)
         {
             return;
         }
@@ -112,13 +112,16 @@ public class LocalBackendAutoLauncher : MonoBehaviour
         ProcessStartInfo startInfo = new ProcessStartInfo
         {
             FileName = nodeExecutable,
-            Arguments = $"\"{serverPath}\"",
+            Arguments = $"\"{serverPath}\" --local-dev",
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
+
+        startInfo.Environment["PORT"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        startInfo.Environment["DATA_DIR"] = Path.Combine(Application.persistentDataPath, "BackendQuick");
 
         if (config != null)
         {
