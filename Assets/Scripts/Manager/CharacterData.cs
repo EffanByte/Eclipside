@@ -19,6 +19,7 @@ public class CharacterData : ScriptableObject
     public Sprite portrait; // For Character Select / UI
     public Sprite inGameSprite; // Or AnimatorOverrideController if you use animations
     public AnimatorOverrideController animatorOverride; // Essential for "Flashier animations" on Epics
+    public Sprite PreviewSprite => portrait != null ? portrait : inGameSprite;
 
     [Header("Base Stats")]
     public float maxHealth = 50f; // 5 Hearts

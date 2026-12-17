@@ -4841,9 +4841,10 @@ public class MainMenu : MonoBehaviour
             return null;
         }
 
-        if (character.inGameSprite != null)
+        Sprite previewSprite = character.PreviewSprite;
+        if (previewSprite != null)
         {
-            return character.inGameSprite;
+            return previewSprite;
         }
 
         CacheDefaultCharacterPreviewSprite(characterPreviewImage);
@@ -5042,6 +5043,7 @@ public class MainMenu : MonoBehaviour
             menuCharacterPreviewImage.sprite = previewSprite;
             menuCharacterPreviewImage.enabled = previewSprite != null;
             menuCharacterPreviewImage.color = previewSprite != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+            menuCharacterPreviewImage.preserveAspect = true;
         }
 
         List<CharacterData> selectableCharacters = GetSelectableLandingCharacters();

@@ -18,6 +18,7 @@ public class PlayerSpriteAnimationController : MonoBehaviour
     [SerializeField] private bool hideLegacyRigRenderers = true;
     [SerializeField] private Sprite idleSprite;
     [SerializeField] private Sprite[] movementSprites;
+    [SerializeField] private bool showWeaponVisual;
     [SerializeField] private string weaponAnchorName = "SpriteWeaponAnchor";
     [SerializeField] private string weaponVisualName = "SpriteWeaponVisual";
     [SerializeField] private WeaponSocketPose idleWeaponSocket = new WeaponSocketPose
@@ -67,7 +68,6 @@ public class PlayerSpriteAnimationController : MonoBehaviour
         EnsureSocketArraySize();
         ApplyDefaultWeaponSettingsIfUnset();
         HideLegacyRigIfNeeded();
-        EnsureWeaponVisual();
         ApplyIdleSprite();
         UpdateWeaponVisual();
         ApplyWeaponPose(-1);
@@ -375,6 +375,17 @@ public class PlayerSpriteAnimationController : MonoBehaviour
 
     private void UpdateWeaponVisual()
     {
+        if (!showWeaponVisual)
+        {
+            if (weaponRenderer != null)
+            {
+                weaponRenderer.enabled = false;
+                displayedWeapon = null;
+            }
+
+            return;
+        }
+
         EnsureWeaponVisual();
 
         if (weaponRenderer == null)
