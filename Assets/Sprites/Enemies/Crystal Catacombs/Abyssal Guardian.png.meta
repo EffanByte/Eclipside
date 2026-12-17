@@ -3,8 +3,8 @@ guid: d6a676e2ba709c643ba7414b198b228f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2336385128324632723
-    second: Abyssal Guardian (Archer)_export_0
+      213: -5970894693818654387
+    second: Abyssal Guardian_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,12 +46,12 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 830
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Abyssal Guardian (Archer)_export_0
+      name: Abyssal Guardian_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 37
-        width: 107
-        height: 111
+        x: 0
+        y: 0
+        width: 1122
+        height: 1402
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3909b4045e18c6020800000000000000
-      internalID: 2336385128324632723
+      spriteID: d41acaf39ee132da0800000000000000
+      internalID: -5970894693818654387
       vertices: []
       indices: 
       edges: []
@@ -151,7 +151,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5e97eb03825dee720800000000000000
     internalID: 0
     vertices: []
     indices: 
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Abyssal Guardian (Archer)_export_0: 2336385128324632723
+      Abyssal Guardian_0: -5970894693818654387
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
