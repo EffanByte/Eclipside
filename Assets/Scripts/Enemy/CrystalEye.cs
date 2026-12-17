@@ -16,6 +16,7 @@ public class CrystalEye : EnemyBase
     
     private bool isOverheating = false;
     private Vector2 lockedFiringDirection;
+    private CrystalBeam activeBeam;
 
     protected override void Start()
     {
@@ -58,17 +59,21 @@ public class CrystalEye : EnemyBase
 
     protected override void ExecuteAttack()
     {
-        // 2. FIRE BEAM
-        if (crystalBeamPrefab != null)
-        {
-            GameObject beamObj = Instantiate(crystalBeamPrefab, transform.position, Quaternion.identity);
-            CrystalBeam beamScript = beamObj.GetComponent<CrystalBeam>();
-            
-            if (beamScript != null)
-            {
-                beamScript.FireBeam(transform.position, lockedFiringDirection, laserWidth, stats.damage, laserDuration);
-            }
-        }
+        if (crystalBeamPrefab == null || !crystalBeamPrefab.TryGetComponent<CrystalBeam>(out var beamPrefab)) return;
+
+        StopBeam();
+        activeBeam = Instantiate(beamPrefab, transform.position, Quaternion.identity);
+        activeBeam.FireBeam(transform.position, lockedFiringDirection, laserWidth, stats.damage, laserDuration);
+    }
+
+    protected override void OnDeath() => StopBeam();
+
+    private void OnDisable() => StopBeam();
+
+    private void StopBeam()
+    {
+        if (activeBeam != null) activeBeam.Cancel();
+        activeBeam = null;
     }
 
     protected override IEnumerator AttackRecovery()

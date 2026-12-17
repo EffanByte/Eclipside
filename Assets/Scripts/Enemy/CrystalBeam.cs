@@ -1,6 +1,4 @@
 using UnityEngine;
-using System.Collections;
-using System.Collections.Generic;
 
 [RequireComponent(typeof(LineRenderer))]
 public class CrystalBeam : MonoBehaviour
@@ -9,7 +7,6 @@ public class CrystalBeam : MonoBehaviour
     private PolygonCollider2D polyCollider;
 
     private float damage;
-    private float duration;
     
     // GDD: "Can damage at most once per cast"
     private bool hasHitPlayer = false; 
@@ -18,71 +15,52 @@ public class CrystalBeam : MonoBehaviour
     {
         lineRenderer = GetComponent<LineRenderer>();
         lineRenderer.useWorldSpace = true;
+        lineRenderer.alignment = LineAlignment.TransformZ;
 
         // Dynamically add the 2D Collider we will shape later
         polyCollider = gameObject.AddComponent<PolygonCollider2D>();
         polyCollider.isTrigger = true;
-        polyCollider.enabled = false; // Off until the mesh is baked
+        polyCollider.enabled = false;
     }
 
     public void FireBeam(Vector3 startPos, Vector2 dir, float beamWidth, float dmg, float dur)
     {
         damage = dmg;
-        duration = dur;
+        Destroy(gameObject, dur);
+
+        const float maxRange = 30f;
+        Vector2 direction = dir.normalized;
+        LayerMask wallMask = LayerMask.GetMask("Environment", "Wall");
+        RaycastHit2D hit = Physics2D.Raycast(startPos, direction, maxRange, wallMask);
+        Vector2 start = startPos;
+        Vector2 end = hit.collider != null ? hit.point : start + direction * maxRange;
+        if ((end - start).sqrMagnitude < 0.000001f || beamWidth <= 0f)
+        {
+            Cancel();
+            return;
+        }
 
         lineRenderer.startWidth = beamWidth;
         lineRenderer.endWidth = beamWidth;
-
-        // 1. Calculate End Point (Raycast to walls)
-        float maxRange = 30f;
-        LayerMask wallMask = LayerMask.GetMask("Environment", "Wall");
-        RaycastHit2D hit = Physics2D.Raycast(startPos, dir.normalized, maxRange, wallMask);
-        
-        Vector3 endPos = hit.collider != null ? (Vector3)hit.point : startPos + (Vector3)(dir.normalized * maxRange);
-
-        // 2. Draw Line
         lineRenderer.positionCount = 2;
         lineRenderer.SetPosition(0, startPos);
-        lineRenderer.SetPosition(1, endPos);
+        lineRenderer.SetPosition(1, new Vector3(end.x, end.y, startPos.z));
 
-        // 3. Bake the Line into a 2D Collider
-        BakeLineToPolygonCollider();
-
-        // 4. Start the active timer
-        StartCoroutine(ActiveRoutine());
+        // The beam is a rectangle in the XY plane, so its hitbox can be built from its endpoints.
+        Vector2 halfWidth = Vector2.Perpendicular(direction) * (beamWidth * 0.5f);
+        polyCollider.SetPath(0, new Vector2[]
+        {
+            transform.InverseTransformPoint(start + halfWidth),
+            transform.InverseTransformPoint(end + halfWidth),
+            transform.InverseTransformPoint(end - halfWidth),
+            transform.InverseTransformPoint(start - halfWidth)
+        });
+        polyCollider.enabled = true;
     }
 
-    private void BakeLineToPolygonCollider()
+    internal void Cancel()
     {
-        // A. Bake the 3D Mesh from the LineRenderer
-        Mesh mesh = new Mesh();
-            lineRenderer.BakeMesh(mesh, Camera.current, true); // true = use transform scale
-
-        // B. Extract the 3D vertices from the mesh
-        Vector3[] vertices3D = mesh.vertices;
-        
-        // C. Convert 3D vertices to 2D paths for the PolygonCollider
-        // A LineRenderer with 2 points creates a quad (4 vertices)
-            Vector2[] path = new Vector2[4];
-
-            // Map the outer corners of the baked quad.
-            // Depending on the camera facing/bake orientation, the indices might vary slightly,
-            // but for a simplasdae 2-point line, 0, 1, 2, 3 form the rectangle.
-            path[0] = transform.InverseTransformPoint(vertices3D[0]);
-            path[1] = transform.InverseTransformPoint(vertices3D[1]);
-            path[2] = transform.InverseTransformPoint(vertices3D[2]);
-            path[3] = transform.InverseTransformPoint(vertices3D[3]);
-
-            // D. Assign the shape to the 2D collider
-            polyCollider.SetPath(0, path);
-            polyCollider.enabled = true;
-            Debug.LogWarning("[Crystal Beam] BakeMesh failed to produce enough vertices for a 2D Collider.");
-    }
-
-    private IEnumerator ActiveRoutine()
-    {
-        // Wait for the duration of the beam
-        yield return new WaitForSeconds(duration);
+        gameObject.SetActive(false);
         Destroy(gameObject);
     }
 
@@ -93,18 +71,11 @@ public class CrystalBeam : MonoBehaviour
     {
         // We use OnTriggerStay2D in case the player was already standing 
         // inside the area when the collider was enabled.
-        if (!hasHitPlayer && collision.CompareTag("Player"))
+        if (!hasHitPlayer && collision.CompareTag("Player") && collision.TryGetComponent<PlayerController>(out var player))
         {
             hasHitPlayer = true;
-            
-            DamageInfo info = new DamageInfo(damage, DamageElement.Magic, AttackStyle.Ranged, lineRenderer.GetPosition(0), 0f);
-            
-            PlayerController pc = collision.GetComponent<PlayerController>();
-            if (pc != null)
-            {
-                pc.ReceiveDamage(info);
-                Debug.Log("<color=cyan>[Crystal Beam] Hit Player via PolygonCollider2D!</color>");
-            }
+            var info = new DamageInfo(damage, DamageElement.Magic, AttackStyle.Ranged, lineRenderer.GetPosition(0), 0f);
+            player.ReceiveDamage(info);
         }
     }
 }
