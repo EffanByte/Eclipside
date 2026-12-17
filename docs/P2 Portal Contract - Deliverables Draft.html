@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P2 — The Portal Contract · Deliverables Draft</title>
+<style>
+  :root{
+    --bg:#0e0906; --panel:#1a120c; --panel2:#211710; --line:#3a2415; --line2:#57402a;
+    --gold:#ffd782; --gold-dim:#b08d57; --ink:#e8dcc8; --ink-dim:#9a8a72;
+    --crimson:#e04343; --crimson-dk:#8f1f26; --violet:#a06bd6; --blue:#5b8fd6;
+    --green:#57b07a; --mono:'Consolas','Courier New',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:14px;line-height:1.5;padding:0 0 80px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  header{border-bottom:2px solid var(--line2);background:linear-gradient(180deg,#1c130c,#0e0906);padding:36px 0 26px;margin-bottom:32px}
+  h1{font-size:26px;letter-spacing:3px;color:var(--gold);text-transform:uppercase}
+  h1 .chaos{color:var(--crimson)}
+  .sub{color:var(--ink-dim);margin-top:8px;font-size:13px}
+  .sub b{color:var(--gold-dim)}
+  h2{font-size:16px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);border-left:4px solid var(--crimson-dk);padding-left:12px;margin:44px 0 18px}
+  h2 .tag{font-size:11px;color:var(--ink-dim);letter-spacing:1px;text-transform:none;margin-left:10px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:800px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);padding:16px 18px;position:relative}
+  .card.acc{border-color:var(--line2)}
+  .card h3{font-size:13.5px;color:var(--gold);letter-spacing:1.5px;margin-bottom:8px;text-transform:uppercase}
+  .card .id{position:absolute;top:10px;right:12px;font-size:11px;color:var(--crimson);letter-spacing:1px;border:1px solid var(--crimson-dk);padding:1px 7px;background:#2a0d10}
+  .card p{color:var(--ink-dim);font-size:12.5px;margin-bottom:8px}
+  .card p b{color:var(--ink)}
+  .files{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .files div{font-size:12px;padding:2px 0;color:var(--ink-dim)}
+  .files .new{color:var(--green)} .files .new::before{content:"+ "}
+  .files .mod{color:var(--gold-dim)} .files .mod::before{content:"~ "}
+  .api{background:#120c08;border:1px solid var(--line);padding:10px 12px;margin-top:10px;font-size:12px;color:#d8c9a8;white-space:pre;overflow-x:auto}
+  .api .kw{color:var(--crimson)}
+  .ok{color:var(--green)}
+  table{width:100%;border-collapse:collapse;background:var(--panel);font-size:12.5px}
+  th{background:#241811;color:var(--gold-dim);text-transform:uppercase;letter-spacing:1px;font-size:11px;padding:8px 10px;text-align:left;border:1px solid var(--line)}
+  td{padding:7px 10px;border:1px solid var(--line);color:var(--ink-dim)}
+  td b{color:var(--ink)} td .hi{color:var(--gold)} td .chaos{color:var(--crimson)}
+  tr:nth-child(even) td{background:#170f0a}
+  .tier{display:inline-block;padding:1px 9px;border:1px solid;border-radius:2px;font-weight:bold;font-size:11px}
+  .t0{color:#9a9a9a;border-color:#555} .t1{color:var(--blue);border-color:#2a4a7a}
+  .t2{color:var(--violet);border-color:#4a2a6a} .t3{color:#e08040;border-color:#7a3a1a}
+  .t4{color:var(--crimson);border-color:var(--crimson-dk)}
+  .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:6px 0}
+  /* ------- portal offer mockup ------- */
+  .mock-frame{background:#070403;border:2px solid var(--line2);padding:26px;max-width:820px;margin:0 auto;box-shadow:0 0 60px #000 inset}
+  .mock{background:linear-gradient(180deg,#1c130c 0%,#140d09 100%);border:2px solid #57402a;box-shadow:0 0 34px rgba(224,67,67,.12);padding:0 0 22px}
+  .mock .head{background:linear-gradient(180deg,#3a2420,#241811);border-bottom:2px solid var(--line2);padding:16px 26px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .mock .head .t{font-size:17px;color:var(--gold);letter-spacing:2.5px;text-transform:uppercase}
+  .crbar{margin:20px 26px 4px}
+  .crbar .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);letter-spacing:1px;margin-bottom:5px}
+  .crbar .lbl b{color:var(--crimson)}
+  .crbar .track{height:14px;background:#0a0605;border:1px solid var(--line2);position:relative}
+  .crbar .fill{height:100%;background:linear-gradient(90deg,#5e1118,#c22731);box-shadow:0 0 12px rgba(224,67,67,.55)}
+  .crbar .capmark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--gold-dim)}
+  .crbar .caplbl{font-size:10px;color:var(--gold-dim);margin-top:4px;letter-spacing:1px}
+  .offers{display:flex;gap:14px;margin:18px 26px;flex-wrap:wrap}
+  .offer{flex:1;min-width:150px;background:#20140d;border:2px solid #3a2415;padding:14px 12px;text-align:center;cursor:pointer;transition:all .15s;position:relative}
+  .offer:hover{border-color:var(--gold-dim);background:#2a1a10}
+  .offer.sel{border-color:var(--crimson);background:#2a0d10;box-shadow:0 0 18px rgba(224,67,67,.35)}
+  .offer .pct{font-size:24px;color:var(--gold);letter-spacing:1px}
+  .offer.sel .pct{color:var(--crimson)}
+  .offer .nm{font-size:11px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:1.5px;margin-top:4px}
+  .offer .allin{position:absolute;top:6px;right:8px;font-size:9px;color:var(--crimson);letter-spacing:1px}
+  .breakdown{background:#120c08;border:1px solid var(--line);margin:0 26px;padding:0}
+  .breakdown table{border:none;background:none}
+  .breakdown td,.breakdown th{border:1px solid #241811;font-size:12px}
+  .bossline{margin:14px 26px 0;display:flex;justify-content:space-between;align-items:center;background:#120c08;border:1px solid var(--line);padding:10px 16px;flex-wrap:wrap;gap:8px}
+  .bossline .lbl{font-size:11px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:1.5px}
+  .warn{margin:14px 26px 0;font-size:11px;color:#c98484;border-left:3px solid var(--crimson-dk);padding:6px 12px;background:#170b09}
+  .mock .btns{display:flex;gap:12px;margin:18px 26px 0;justify-content:flex-end;flex-wrap:wrap}
+  .mbtn{padding:10px 22px;font-family:var(--mono);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:2px solid #57402a;background:#241811;color:var(--gold)}
+  .mbtn.go{background:var(--crimson-dk);border-color:var(--crimson);color:#ffd6d6}
+  .mbtn.go:hover{background:#a3242c}
+  .mbtn.no:hover{border-color:var(--gold-dim)}
+  .mocknote{text-align:center;color:var(--ink-dim);font-size:11px;margin-top:12px;letter-spacing:1px}
+  .formula{background:#120c08;border:1px solid var(--line);padding:16px 20px;font-size:13px;white-space:pre;overflow-x:auto;color:#d8c9a8}
+  .formula .c{color:var(--crimson)} .formula .g{color:var(--gold)} .formula .d{color:var(--ink-dim)}
+  .qbox{background:#170f0a;border:1px solid var(--line2);padding:14px 18px;margin-top:14px}
+  .qbox .q{color:var(--gold);margin-bottom:6px;letter-spacing:1px}
+  .qbox p{font-size:12.5px;color:var(--ink-dim);margin-bottom:10px}
+  .qbox p b{color:var(--ink)}
+  footer{margin-top:56px;border-top:1px solid var(--line);padding-top:18px;color:var(--ink-dim);font-size:11.5px;letter-spacing:1px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>P2 · <span class="chaos">The Portal Contract</span> — Deliverables Draft</h1>
+    <div class="sub">Eclipside · Chaos Residue System §7–§10 + Boss Bible global rules · draft v0.3 · Q1–Q4 resolved · refs verified against code @ <b>GameDirector.cs:248</b>, <b>WaveManager.cs:127</b>, <b>Sylvara.cs:145</b></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= SCOPE ================= -->
+<h2>Scope strip</h2>
+<div class="grid g3">
+  <div class="card"><h3>In scope (P2)</h3>
+    <p>Portal offer UI + math · Tier system T0–T4 · Boss tier presets (Sylvara, Warden) · fight Barrier + portal ignition (Boss Bible) · tiered rupee payout · Mythic Chest · localization · acceptance run.</p>
+  </div>
+  <div class="card acc"><h3>Pulled forward (dependency slice)</h3>
+    <p><b>Minimal CR state</b> from P1.1 + config asset from P0.2 — the offer needs a CR number to offer. Since CR <b>generation</b> (chaos level-ups, P-items) is NOT in P2, a <b>dev grant tool</b> (hotkey / debug key) feeds CR for testing.</p></div>
+  <div class="card acc"><h3>Out of scope</h3>
+    <p>CR generation (P1.2–P1.4) · tier visuals (P4.1) · Vel'Kari/Ignath/Mora presets · Final Gate (P3.4 reuses this exact flow) · Quick/Normal mode selector UI (config ships Normal numbers; Quick data ready).</p></div>
+</div>
+
+<!-- ================= DELIVERABLES ================= -->
+<h2>Deliverables <span class="tag">8 components · 7 new files · 8 modified files</span></h2>
+<div class="grid g2">
+
+  <div class="card"><span class="id">D0</span><h3>Chaos Residue core (minimal slice)</h3>
+    <p>Run-scoped CR state + <b>OverflowDebt</b>, clamped 0–100. Events for UI. Persists across biomes within the run, resets per run. Includes a dev grant hotkey (<b>R</b> adds 10 CR) since generation lands in P1, plus a <b>basic CR meter on the run HUD</b> — crimson bar + value, subscribes to OnCrChanged, hidden at 0 (Q3 sign-off).</p>
+    <div class="files">
+      <div class="new">Assets/Scripts/Chaos/ChaosResidueManager.cs</div>
+      <div class="new">Assets/Scripts/Chaos/ChaosResidueConfig.cs — ScriptableObject</div>
+      <div class="new">Assets/Scripts/Chaos/ChaosResidueHudMeter.cs — basic run-HUD bar</div>
+      <div class="new">Assets/Objects/Chaos/ChaosResidueConfig.asset — all spec §12 numbers, data-driven</div>
+    </div>
+    <div class="api">static ChaosResidueManager.Instance
+int CurrentCR      // 0–100, clamped
+int OverflowDebt   // boss-only, spent next portal
+event Action OnCrChanged
+void GrantCr(int amount)          // P1 hooks later
+void DevGrant(int amount)         // test tool</div>
+  </div>
+
+  <div class="card"><span class="id">D1</span><h3>Tier system + offer math</h3>
+    <p>Tier derivation <span class="tier t0">T0</span><span style="color:var(--ink-dim)">–</span><span class="tier t4">T4</span>, offer resolution per spec §7.1: reward/siphon split, debt spend, BossTier safety cap (≤ RewardTier+1), CR reset at fight start. Pure math → unit-testable.</p>
+    <div class="files">
+      <div class="new">Assets/Scripts/Chaos/PortalOfferMath.cs — static, no MonoBehaviour</div>
+    </div>
+    <div class="api">struct PortalOfferResult {
+  int TotalCR, RewardCR, SiphonCR;
+  int OverflowDebtApplied;
+  int BossPowerCR;  int RewardTier;  int BossTier; }
+
+static OfferPercent { P25=25, P60=60, P100=100 }
+
+PortalOfferResult Resolve(
+    int totalCR, int overflowDebt,
+    OfferPercent pct, ChaosResidueConfig cfg)
+// RewardCR = round(TotalCR * pct/100)
+// SiphonCR = ceil((TotalCR-RewardCR) * 0.20)
+// BossTier = min(TierFrom(BossPowerCR),
+//                RewardTier + 1)</div>
+  </div>
+
+  <div class="card"><span class="id">D2</span><h3>Portal Offer UI</h3>
+    <p>Modal intercepts the pre-boss portal interact (see mockup below). Pauses time like <b>LevelUpUI</b>. Shows every value spec §7.2 requires; updates live per offer hovered/selected. Confirm → resolves offer → starts encounter.</p>
+    <div class="files">
+      <div class="new">Assets/Scripts/Chaos/PortalOfferUI.cs — runtime-built, matches LevelUpUI aesthetic (dark card, gold outline, crimson chaos accents)</div>
+      <div class="mod">Assets/Scripts/Manager/GameDirector.cs — HandlePortalInteraction() opens modal instead of instant summon; confirm callback carries result</div>
+      <div class="mod">Assets/Scripts/Editor/UiLocalizationTableSeeder.cs — portal.offer.* keys ×4 languages</div>
+    </div>
+    <div class="api">// GameDirector.HandlePortalInteraction() — new flow
+if (bossDefeatedForBiome) → AdvanceToNextBiome();
+else if (!bossEncounterTriggered)
+    PortalOfferUI.Show(this, OnOfferConfirmed);
+void OnOfferConfirmed(OfferPercent p) {
+    offer = PortalOfferMath.Resolve(...);
+    ChaosResidueManager.SpendForBoss(); // CR=0, debt spent
+    StartBossEncounter(difficulty, offer);
+}</div>
+  </div>
+
+  <div class="card"><span class="id">D3</span><h3>Boss tier scaling + presets</h3>
+    <p><b>BossBase</b> gains <b>ApplyBossTier()</b>. Sylvara + Warden implement preset overrides + Boss Bible within-fight phases (60%/30% HP thresholds). Warden's timings are currently private non-serialized → expose as fields. Locked values (telegraphs, hitbox sizes, caps) untouched.</p>
+    <p style="color:#7ab08a">Q2 ruling: boss HP/DMG comes from the <b>Bible stat profiles</b> × existing time difficulty — no per-tier HP/DMG ladder. BossTier scales the kit only (CDs, counts, twists).</p>
+    <p style="color:#c98484;border-left:3px solid var(--crimson-dk);padding:4px 10px;background:#170b09">Sylvara corrections vs Boss Bible (code check done): remove <b>Freeze</b> from Vine Lance (Sylvara.cs:145 — no hard CC), fire status must <b>suppress pond healing</b> while she burns (code currently destroys the pond), web trigger spawns <b>exactly 2</b> Aracnolas (code fills to cap 4), base CDs VL 3.2s / pond 14s (code: 2.0s / 15s).</p>
+    <div class="files">
+      <div class="mod">Assets/Scripts/Bosses/BossBase.cs — virtual void ApplyBossTier(int tier, ChaosResidueConfig cfg)</div>
+      <div class="mod">Assets/Scripts/Bosses/Sylvara.cs — Vine Lance CD, pond CD, spawn counts, double-line (T3: every 3rd cast / T4: every 2nd)</div>
+      <div class="mod">Assets/Scripts/Bosses/ObsidianWarden.cs — slam CD, spike counts + delayed micro-bloom (T3+), back-arc trigger, pulse CD, facing-lock windows</div>
+      <div class="mod">Assets/Scripts/Manager/WaveManager.cs — StartBossEncounter(float, PortalOfferResult); SpawnBoss applies tier</div>
+    </div>
+  </div>
+
+  <div class="card"><span class="id">D4</span><h3>Tiered portal rewards</h3>
+    <p>On miniboss death in <b>HandleBossDefeated</b>: rupee payout = <b>25–35% of the biome's rupee yield baseline</b> × tier multiplier. Also fixes miniboss EXP ×2 and increments the dead <b>KILLS_MINIBOSS</b> stat (P0.3 slice — needed to verify anything).</p>
+    <div class="files">
+      <div class="mod">Assets/Scripts/Manager/BiomeData.cs — + int rupeeYieldBaseline (tunable per environment)</div>
+      <div class="mod">Assets/Scripts/Manager/GameDirector.cs — HandleBossDefeated(): payout + stats</div>
+    </div>
+    <div class="api">payout = baseline * Random.Range(0.25f, 0.35f)
+             * cfg.RupeeMultByTier[offer.RewardTier]</div>
+  </div>
+
+  <div class="card"><span class="id">D5</span><h3>Mythic Chest</h3>
+    <p>Single spawn roll on portal completion: chance by <b>RewardTier</b> (5/7/9/12/15%). Eligible only with <b>≥3 keys</b> (else skip + localized prompt "Need 3 Keys"). Consumes 3 keys, <b>guaranteed Mythical</b>, spawns openable in the reward area. Reuses chest visuals + luck-free forced roll.</p>
+    <div class="files">
+      <div class="new">Assets/Scripts/Chaos/MythicChest.cs — TimedChest variant (keyCost 3, forced Mythical)</div>
+      <div class="new">Assets/Objects/Chests/MythicChest.prefab — reuse TimedChest sprite set (no new art)</div>
+      <div class="mod">Assets/Scripts/Manager/GameDirector.cs — chest roll in HandleBossDefeated()</div>
+    </div>
+  </div>
+
+  <div class="card"><span class="id">D6</span><h3>Scene wiring + acceptance run</h3>
+    <p>Assign config asset + Mythic chest prefab in <b>Demo.unity</b>, verify Warden wiring (biome 2 per P3.1), fix Whispering Woods wavesToClear back to sane pacing so CR has room. Full manual test matrix below.</p>
+    <div class="files">
+      <div class="mod">Assets/Scenes/Demo.unity — config + prefab refs</div>
+      <div class="mod">Assets/Objects/Biomes/*.asset — rupeeYieldBaseline values</div>
+    </div>
+  </div>
+
+  <div class="card"><span class="id">D7</span><h3>Fight barrier + portal ignition</h3>
+    <p>Boss Bible global rules: circular hard boundary centered on the portal activates when the encounter starts (default <b>12 tiles</b>, 16 for the final boss) and drops on boss death — subtle edge-shimmer VFX, no clutter. On boss death: <b>ignition VFX/SFX sequence</b> (~1.5–2.5s), then the portal becomes interactable to travel.</p>
+    <div class="files">
+      <div class="new">Assets/Scripts/Chaos/PortalFightBarrier.cs — circle collider + shimmer edge, Activate/Deactivate API</div>
+      <div class="mod">Assets/Scripts/Manager/GameDirector.cs — barrier on encounter start; ignition sequence in HandleBossDefeated() before "Enter Portal"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FLOW ================= -->
+<h2>New portal flow <span class="tag">replaces straight summon @ GameDirector.cs:248</span></h2>
+<div class="flow">
+  <div class="card acc" style="flex:1;min-width:150px"><b style="color:var(--gold)">1 · Interact</b><p>Player hits portal pre-boss → <b>BiomePortal.Interact()</b> unchanged</p></div>
+  <div class="card acc" style="flex:1;min-width:150px"><b style="color:var(--crimson)">2 · Offer</b><p>timeScale=0, modal shows CR + 25/60/100 choices with live math</p></div>
+  <div class="card acc" style="flex:1;min-width:150px"><b style="color:var(--gold)">3 · Resolve</b><p>RewardCR / Siphon / Debt / Tiers computed; CR→0, debt cleared</p></div>
+  <div class="card acc" style="flex:1;min-width:150px"><b style="color:var(--crimson)">4 · Fight</b><p>Enemies cleared, <b>barrier up</b>, boss spawns with <b>BossTier</b> preset + time scaling</p></div>
+  <div class="card acc" style="flex:1;min-width:150px"><b style="color:var(--gold)">5 · Payout</b><p>RewardTier-scaled rupees, ×2 EXP, KILLS_MINIBOSS++, chest roll</p></div>
+  <div class="card acc" style="flex:1;min-width:150px"><b style="color:var(--green)">6 · Advance</b><p>Barrier drops → portal <b>ignites</b> (VFX ~2s) → "Enter Portal" → next biome</p></div>
+</div>
+
+<!-- ================= MOCKUP ================= -->
+<h2>Portal Offer UI — mockup <span class="tag">interactive draft · click offers to preview the math (CR=62, debt=8)</span></h2>
+<div class="mock-frame">
+  <div class="mock">
+    <div class="head">
+      <div>
+        <div class="t">⟡ The Portal Hungers</div>
+        <div style="font-size:11.5px;color:#d0b98a;margin-top:4px">Offer your Chaos Residue — pledge more, reap greater rewards… and face a greater guardian.</div>
+      </div>
+      <div class="tier t2" style="font-size:13px;padding:4px 14px">PORTAL 3</div>
+    </div>
+    <div class="crbar">
+      <div class="lbl"><span>YOUR CHAOS RESIDUE</span><b>62 / 100</b></div>
+      <div class="track"><div class="fill" style="width:62%"></div></div>
+      <div class="caplbl">segment soft cap reached · 8 overflow carried as <span style="color:var(--crimson)">guardian-only debt</span></div>
+    </div>
+    <div class="offers">
+      <div class="offer" data-p="25" onclick="pick(this)"><div class="pct">25%</div><div class="nm">Cautious</div></div>
+      <div class="offer sel" data-p="60" onclick="pick(this)"><div class="pct">60%</div><div class="nm">Standard</div></div>
+      <div class="offer" data-p="100" onclick="pick(this)"><div class="pct">100%</div><div class="nm">Bold</div><span class="allin">ALL-IN</span></div>
+    </div>
+    <div class="breakdown">
+      <table>
+        <tr><th>Reward CR <span style="color:var(--gold-dim)">(drives rewards)</span></th><th>Siphon CR <span style="color:var(--gold-dim)">(guardian only)</span></th><th>Overflow Debt <span style="color:var(--gold-dim)">(guardian only)</span></th><th>Guardian Power</th></tr>
+        <tr><td class="hi" id="rcr">37</td><td id="scr">5</td><td id="dcr">8</td><td class="chaos"><b id="bpc">50</b></td></tr>
+      </table>
+    </div>
+    <div class="bossline">
+      <span class="lbl">Reward Tier</span><span class="tier t1" id="rt">T1 · 20–39</span>
+      <span class="lbl">Guardian Tier</span><span class="tier t2" id="bt">T2 · 40–59</span>
+      <span class="lbl">Mythic Chest Chance</span><span id="mc" style="color:var(--gold)">7%</span>
+    </div>
+    <div class="warn">⚠ Siphon and Debt harden the guardian but never improve rewards. The guardian can never exceed your Reward Tier + 1.</div>
+    <div class="btns">
+      <div style="flex:1;font-size:11px;color:var(--ink-dim);align-self:center">rupees: baseline 25–35% × <span id="rm" style="color:var(--gold)">×1.15</span> tier mult</div>
+      <button class="mbtn no">Not Yet</button>
+      <button class="mbtn go">Challenge the Guardian</button>
+    </div>
+  </div>
+  <div class="mocknote">draft — final art uses the level-up card frame (main menu sprite sheet #11), gold outline, crimson chaos accents</div>
+</div>
+
+<h2>Offer math (spec §7.1) <span class="tag">frozen from the REVISED_FINAL doc</span></h2>
+<div class="formula"><span class="d">// on confirm — PortalOfferMath.Resolve()</span>
+RewardCR   = round( TotalCR × OfferPercent )          <span class="d">// 25 / 60 / 100</span>
+RemainCR   = TotalCR − RewardCR
+SiphonCR   = ceil( RemainCR × <span class="c">0.20</span> )                    <span class="d">// anti-cheese, difficulty only</span>
+BossPowerCR= RewardCR + SiphonCR + OverflowDebt
+RewardTier = TierFrom(RewardCR)                        <span class="d">// T0 0–19 · T1 20–39 · T2 40–59 · T3 60–79 · T4 80–100</span>
+BossTier   = min( TierFrom(BossPowerCR), RewardTier + <span class="c">1</span> )   <span class="d">// safety cap</span>
+BossPowerCR= min( BossPowerCR, MaxCRForTier(BossTier) ) <span class="d">// 19/39/59/79/100 — excess dissipates</span>
+<span class="c">CR = 0 when the fight begins · OverflowDebt cleared after applying</span></div>
+
+<h2>Rewards by RewardTier <span class="tag">biome rupee baseline × tier mult</span></h2>
+<table>
+  <tr><th>Tier</th><th>Reward CR</th><th>Rupee mult</th><th>Mythic chest</th><th>Twist slots</th></tr>
+  <tr><td><span class="tier t0">T0</span></td><td>0–19</td><td class="hi">×1.00</td><td>5%</td><td>0</td></tr>
+  <tr><td><span class="tier t1">T1</span></td><td>20–39</td><td class="hi">×1.15</td><td>7%</td><td>0</td></tr>
+  <tr><td><span class="tier t2">T2</span></td><td>40–59</td><td class="hi">×1.35</td><td>9%</td><td>0</td></tr>
+  <tr><td><span class="tier t3">T3</span></td><td>60–79</td><td class="hi">×1.60</td><td>12%</td><td>1</td></tr>
+  <tr><td><span class="tier t4">T4</span></td><td>80–100</td><td class="hi">×1.90</td><td>15%</td><td>2</td></tr>
+</table>
+<p style="font-size:11px;color:var(--ink-dim);margin-top:6px">Boss HP/DMG: Boss Bible stat profiles × existing time difficulty — tier-independent (Q2 sign-off). A per-tier HP/DMG ladder stays available as a config knob if T4 ever needs it.</p>
+
+<h2>Boss preset deltas <span class="tag">spec tables · locked values untouched (telegraphs, hitboxes, caps)</span></h2>
+<div class="grid g2">
+<div>
+<table>
+  <tr><th colspan="6" style="color:var(--gold)">SYLVARA · Spirit of the Grove</th></tr>
+  <tr><th></th><th>T0</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th></tr>
+  <tr><td><b>Vine Lance CD</b></td><td>3.2s</td><td>3.0s</td><td>2.8s</td><td>2.8s</td><td>2.8s</td></tr>
+  <tr><td><b>Grovewell Pond CD</b></td><td>14.0s</td><td>13.0s</td><td>12.0s</td><td>12.0s</td><td>12.0s</td></tr>
+  <tr><td><b>Double-line</b></td><td>—</td><td>—</td><td>—</td><td class="chaos">every 3rd</td><td class="chaos">every 2nd</td></tr>
+  <tr><td><b>Web spawns 70%/40%</b></td><td>2/2</td><td>2/2</td><td>2/2</td><td>2/2</td><td class="chaos">3/3</td></tr>
+  <tr><td colspan="6" style="font-size:11px">Aracnola cap 4 all tiers · telegraphs 0.75s/1.0s · fire weakness unchanged</td></tr>
+</table>
+<p style="font-size:11px;color:var(--ink-dim);margin-top:6px">current code: attackCooldown 2.0s hardcoded, pondCooldown serialized 15s → both become tier-overridable.</p>
+</div>
+<div>
+<table>
+  <tr><th colspan="6" style="color:var(--gold)">OBSIDIAN WARDEN</th></tr>
+  <tr><th></th><th>T0</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th></tr>
+  <tr><td><b>Slam CD</b></td><td>8.5s</td><td>7.8s</td><td>7.2s</td><td>7.2s</td><td>6.6s</td></tr>
+  <tr><td><b>Spike ring</b></td><td>8 · 3.5s</td><td>8 · 3.8s</td><td>10 · 4.2s</td><td>10+2 late · 4.2s</td><td class="chaos">12+2 late · 4.6s</td></tr>
+  <tr><td><b>Back-arc trigger</b></td><td>&gt;1.2s</td><td>&gt;1.2s</td><td>&gt;1.05s</td><td>&gt;1.05s</td><td class="chaos">&gt;0.9s</td></tr>
+  <tr><td><b>Pulse CD / facing lock</b></td><td>6.0 / +0.4s</td><td>5.7 / +0.45s</td><td>5.4 / +0.5s</td><td>5.4 / +0.5s</td><td class="chaos">5.0 / +0.6s</td></tr>
+  <tr><td colspan="6" style="font-size:11px">always ≥1 safe lane · telegraphs 0.85s/0.6s · nullify vs reflect standardized (nullify)</td></tr>
+</table>
+<p style="font-size:11px;color:var(--ink-dim);margin-top:6px">current code: all timings private non-serialized → expose fields, ApplyBossTier() overrides at spawn.</p>
+</div>
+</div>
+
+<!-- ================= TESTS ================= -->
+<h2>Acceptance matrix <span class="tag">run in Demo scene with dev CR grant</span></h2>
+<table>
+  <tr><th>#</th><th>Scenario</th><th>Expected</th></tr>
+  <tr><td>1</td><td>CR = 0, any offer</td><td>All values 0, <span class="tier t0">T0</span>/<span class="tier t0">T0</span>, fight starts, tier-0 boss pacing</td></tr>
+  <tr><td>2</td><td>CR = 100 via R, offer 100%</td><td>RewardCR 100 → <span class="tier t4">T4</span> rewards (<span class="hi">×1.90</span>, 15% chest), <span class="tier t4">T4</span> guardian</td></tr>
+  <tr><td>3</td><td>CR = 80, offer 25%</td><td>RewardCR 20 (<span class="tier t1">T1</span>), Siphon 12, BossPower 32 → raw <span class="tier t1">T1</span> → cap exercised if debt pushes it: BossTier ≤ <span class="tier t2">T2</span></td></tr>
+  <tr><td>4</td><td>Debt carried into portal, then next portal</td><td>Debt added to guardian power once, cleared after — second portal starts debt-free</td></tr>
+  <tr><td>5</td><td>Post-confirm state</td><td>CR = 0 at fight start (manager + any display), debt = 0</td></tr>
+  <tr><td>6</td><td>Same RewardCR, different Siphon</td><td>Identical payout — boss-only CR never adds rewards</td></tr>
+  <tr><td>7</td><td>Chest roll with 0–2 keys</td><td>No roll, localized "Need 3 Keys" prompt, keys not consumed</td></tr>
+  <tr><td>8</td><td>Chest roll with ≥3 keys</td><td>Roll uses tier chance; on spawn: consumes 3 keys, item is always Mythical, chest opens in reward area</td></tr>
+  <tr><td>9</td><td>Sylvara <span class="tier t3">T3</span> / <span class="tier t4">T4</span></td><td>Double-line every 3rd / every 2nd Vine Lance (castIndex tracked)</td></tr>
+  <tr><td>10</td><td>Warden <span class="tier t3">T3</span>+</td><td>Delayed micro-bloom spawns only if ≥1 safe lane remains; T4 back-arc punishes at 0.9s</td></tr>
+  <tr><td>11</td><td>Payout check</td><td>Rupees ≈ baseline 25–35% × tier mult; miniboss EXP ×2; KILLS_MINIBOSS increments</td></tr>
+  <tr><td>12</td><td>All 4 languages</td><td>Offer modal + chest prompt fully localized (en / es / ja / ru tables)</td></tr>
+  <tr><td>13</td><td>Walk away mid-fight</td><td>Barrier blocks at 12 tiles from the portal; drops instantly on boss death</td></tr>
+  <tr><td>14</td><td>Post-boss portal state</td><td>Ignition sequence plays once, then the prompt reads "Enter Portal"</td></tr>
+  <tr><td>15</td><td>Sylvara kit vs Boss Bible</td><td>Vine Lance applies no Freeze/CC; fire on Sylvara zeroes pond healing (pond persists); web trigger spawns exactly 2 (cap 4 total)</td></tr>
+</table>
+
+<!-- ================= QUESTIONS ================= -->
+<h2>Open questions <span class="tag">Q1–Q4 resolved · Q5 implementing with the proposed default</span></h2>
+<div class="qbox">
+  <div class="q">Q1 · Rupee multipliers</div>
+  <p style="color:#7ab08a">RESOLVED — §10.1 wins: T3 <b>×1.60</b> / T4 <b>×1.90</b>.</p>
+  <div class="q">Q2 · Boss HP/DMG per tier</div>
+  <p style="color:#7ab08a">RESOLVED — boss HP/DMG comes from the Boss Bible stat profiles (per-boss, fixed); no separate tier ladder. BossTier scales kits only.</p>
+  <div class="q">Q3 · CR in the run HUD</div>
+  <p style="color:#7ab08a">RESOLVED — basic CR meter ships in P2 (folded into D0).</p>
+  <div class="q">Q4 · Mythic chest art</div>
+  <p style="color:#7ab08a">RESOLVED — reuse the TimedChest sprite set + crimson tint.</p>
+  <div class="q">Q5 · Boss Bible phases × CR tiers</div>
+  <p>The Bible's within-fight phases (60%/30% HP) mirror the CR tier ladder — Sylvara's phase 2 numbers equal the CR T2 preset. A few values differ between docs (Warden phase 2 slam 7.5s vs CR T2 7.2s; Bible phase 3 core bonus +50% vs CR leaving it at +40%). Proposed model: <b>tier preset sets the phase-1 baseline (CR tables win); Bible phase escalations apply on top, clamped to CR floors and locks</b>. <b style="color:#7ab08a">Implementing with this model by default unless overruled.</b></p>
+</div>
+
+<footer>ECLIPSIDE · P2 DELIVERABLES DRAFT v0.3 · pairs with docs/Dev Checklist - Chaos Residue &amp; Full Loop.md · boss data from ECLIPSIDE BOSS BIBLE.docx · interactive mockup values recalculate client-side only</footer>
+</div>
+
+<script>
+  const CR=62, DEBT=8, MULTS={25:1.0,60:1.15,100:1.9}, CHEST={25:'5%',60:'7%',100:'15%'};
+  const band=v=>v>=80?4:v>=60?3:v>=40?2:v>=20?1:0;
+  const bandLbl=['T0 · 0–19','T1 · 20–39','T2 · 40–59','T3 · 60–79','T4 · 80–100'];
+  const cls=['t0','t1','t2','t3','t4'];
+  function pick(el){
+    document.querySelectorAll('.offer').forEach(o=>o.classList.remove('sel'));
+    el.classList.add('sel');
+    const p=+el.dataset.p;
+    const reward=Math.round(CR*p/100);
+    const siphon=Math.ceil((CR-reward)*0.20);
+    let bp=reward+siphon+DEBT;
+    const rt=band(reward);
+    let bt=band(bp); if(bt>rt+1)bt=rt+1;
+    bp=Math.min(bp,[19,39,59,79,100][bt]);
+    document.getElementById('rcr').textContent=reward;
+    document.getElementById('scr').textContent=siphon;
+    document.getElementById('dcr').textContent=DEBT;
+    document.getElementById('bpc').textContent=bp;
+    const rtEl=document.getElementById('rt'),btEl=document.getElementById('bt');
+    rtEl.textContent=bandLbl[rt]; rtEl.className='tier '+cls[rt];
+    btEl.textContent=bandLbl[bt]; btEl.className='tier '+cls[bt];
+    document.getElementById('mc').textContent=CHEST[p];
+    document.getElementById('rm').textContent='×'+MULTS[p].toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+  }
+</script>
+</body>
+</html>
